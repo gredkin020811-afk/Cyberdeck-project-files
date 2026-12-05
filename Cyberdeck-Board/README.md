@@ -2,7 +2,7 @@
 
 Готовая к заказу 4-слойная печатная плата (`85 × 105 мм`, толщина `1.0 мм`, стек JLCPCB **`JLC04101H-3313`**) под вычислительный модуль **Banana Pi BPi-CM5 Pro (`RK3576`)** и корпус [Case v2.step](file:///home/bulki228/Projects/Cyberdeck/Files/3D%20models/Case%20v2.step).
 
-> ✅ **Статус: плата разведена, прошла `kicad-cli pcb drc` с `0 ошибок, 0 предупреждений, 0 неподключённых цепей`, производственные файлы для JLCPCB выгружены.**
+> ✅ **Статус: плата разведена, прошла `kicad-cli pcb drc --severity-all` с `0 нарушений, 0 неподключённых элементов`, производственные файлы для JLCPCB выгружены.**
 
 ## Файлы для заказа на JLCPCB (готовы к загрузке)
 - **Архив Gerber + Drill + трафарет (`Paste`)**: [Cyberdeck-Board-JLCPCB-Gerbers.zip](file:///home/bulki228/Projects/Cyberdeck/Cyberdeck-Board/fab/Cyberdeck-Board-JLCPCB-Gerbers.zip)
