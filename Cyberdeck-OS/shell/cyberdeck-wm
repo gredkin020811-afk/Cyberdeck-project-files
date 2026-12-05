@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""
+cyberdeck-wm: Sway IPC controller for Cyberdeck OS.
+
+Workspace layout:
+  - Workspace 1: cyberdeck-shell (Login + PS3 XMB-style wheel menu)
+  - Workspace 2: Running program(s) — 100% fullscreen (single) or 50/50 split-screen, ZERO UI chrome.
+
+Hardware buttons (GPIO -> Linux keycodes -> Sway bindsym):
+  - XF86Close (physical Close button): closes the focused program; if no apps remain, returns to Menu (ws 1).
+  - Menu (physical Menu/Split button): toggles between Menu (ws 1) and active Program(s) (ws 2).
+"""
+
+import json
+import shlex
+import subprocess
+import sys
+import time
+from typing import Any, Dict, List
+
+
+MENU_WS = "1"
+APP_WS = "2"
+
+
+def swaymsg(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["swaymsg", *args],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def get_tree() -> Dict[str, Any]:
+    proc = swaymsg("-t", "get_tree")
+    if proc.returncode != 0 or not proc.stdout.strip():
+        return {}
+    return json.loads(proc.stdout)
+
+
+def find_workspace(node: Dict[str, Any], name: str) -> Dict[str, Any] | None:
+    if node.get("type") == "workspace" and str(node.get("name")) == name:
+        return node
+    for child in node.get("nodes", []) + node.get("floating_nodes", []):
+        found = find_workspace(child, name)
+        if found:
+            return found
+    return None
+
+
+def collect_leaves(node: Dict[str, Any]) -> List[Dict[str, Any]]:
+    leaves: List[Dict[str, Any]] = []
+    children = node.get("nodes", []) + node.get("floating_nodes", [])
+    if not children and node.get("pid"):
+        leaves.append(node)
+    for child in children:
+        leaves.extend(collect_leaves(child))
+    return leaves
+
+
+def get_focused_workspace(tree: Dict[str, Any]) -> str | None:
+    def walk(node: Dict[str, Any], current_ws: str | None = None) -> str | None:
+        ws = str(node.get("name")) if node.get("type") == "workspace" else current_ws
+        if node.get("focused") and ws is not None:
+            return ws
+        for child in node.get("nodes", []) + node.get("floating_nodes", []):
+            res = walk(child, ws)
+            if res is not None:
+                return res
+        return None
+
+    return walk(tree)
+
+
+def cmd_launch(command: str) -> None:
+    """Launch a single program fullscreen (or alongside an existing app if already on ws 2)."""
+    swaymsg(f"workspace {APP_WS}")
+    swaymsg("layout splith")
+    swaymsg(f"exec {command}")
+
+
+def cmd_launch_split(cmd1: str, cmd2: str) -> None:
+    """Launch two programs side-by-side in 50/50 split-screen mode with zero UI chrome."""
+    swaymsg(f"workspace {APP_WS}")
+    swaymsg("layout splith")
+    swaymsg(f"exec {cmd1}")
+    time.sleep(0.35)
+    swaymsg("splith")
+    swaymsg(f"exec {cmd2}")
+
+
+def cmd_close() -> None:
+    """Physical Close button handler: kill focused program, return to menu when none remain."""
+    tree = get_tree()
+    focused_ws = get_focused_workspace(tree)
+    if focused_ws == MENU_WS:
+        # Never kill the shell itself with the physical close button
+        return
+
+    swaymsg("kill")
+    time.sleep(0.15)
+
+    # Check if any windows remain on workspace 2; if empty, jump straight back to the menu
+    tree_after = get_tree()
+    app_ws = find_workspace(tree_after, APP_WS)
+    remaining = collect_leaves(app_ws) if app_ws else []
+    if not remaining:
+        swaymsg(f"workspace {MENU_WS}")
+
+
+def cmd_toggle_menu() -> None:
+    """Toggle between the menu (ws 1) and running apps (ws 2)."""
+    tree = get_tree()
+    focused_ws = get_focused_workspace(tree)
+    if focused_ws == MENU_WS:
+        app_ws = find_workspace(tree, APP_WS)
+        if app_ws and collect_leaves(app_ws):
+            swaymsg(f"workspace {APP_WS}")
+    else:
+        swaymsg(f"workspace {MENU_WS}")
+
+
+def main() -> None:
+    if len(sys.argv) < 2:
+        print("Usage: cyberdeck-wm <launch|launch-split|close|toggle-menu> [args...]", file=sys.stderr)
+        sys.exit(1)
+
+    action = sys.argv[1]
+    if action == "launch" and len(sys.argv) >= 3:
+        cmd_launch(" ".join(shlex.quote(a) for a in sys.argv[2:]) if len(sys.argv) > 3 else sys.argv[2])
+    elif action == "launch-split" and len(sys.argv) >= 4:
+        cmd_launch_split(sys.argv[2], sys.argv[3])
+    elif action == "close":
+        cmd_close()
+    elif action == "toggle-menu":
+        cmd_toggle_menu()
+    else:
+        print(f"Unknown or invalid action: {action}", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

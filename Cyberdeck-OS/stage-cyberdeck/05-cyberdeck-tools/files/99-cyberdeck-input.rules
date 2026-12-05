@@ -1,0 +1,8 @@
+# Allow members of 'input' group (cyberdeck-shell) to read RP2040 USB HID,
+# rotary encoders, analog sticks, gamepads, and CST18858 touch directly.
+SUBSYSTEM=="input", KERNEL=="event*", GROUP="input", MODE="0660"
+SUBSYSTEM=="input", KERNEL=="js*", GROUP="input", MODE="0660"
+SUBSYSTEM=="hidraw", GROUP="input", MODE="0660"
+
+# Allow members of 'video' group to adjust RK3576 PWM1 display backlight without sudo
+SUBSYSTEM=="backlight", ACTION=="add", RUN+="/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/bin/chmod g+w /sys/class/backlight/%k/brightness"

@@ -1,0 +1,155 @@
+window.cyberdeck-window {
+    background-color: #0b0f17;
+    color: #f0f4f8;
+    font-family: "DejaVu Sans", "Noto Sans", sans-serif;
+}
+
+.wallpaper-layer {
+    background-image: radial-gradient(circle at 75% 35%, rgba(44, 92, 140, 0.42), rgba(11, 15, 23, 0.96) 72%),
+                      linear-gradient(135deg, #0d1320 0%, #141e30 50%, #090d14 100%);
+}
+
+.wallpaper-scrim {
+    background-image: linear-gradient(90deg, rgba(6, 9, 15, 0.74) 0%, rgba(6, 9, 15, 0.28) 48%, rgba(6, 9, 15, 0.08) 100%);
+}
+
+/* --- Login Screen --- */
+.login-container {
+    margin-left: 110px;
+}
+
+.login-row {
+    padding: 16px 24px;
+    border-radius: 14px;
+    transition: all 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 0.42;
+}
+
+.login-row.active {
+    opacity: 1.0;
+    background-color: rgba(255, 255, 255, 0.06);
+    margin-left: 12px;
+}
+
+.login-row.shake-left {
+    margin-left: 0px;
+}
+
+.login-row.shake-right {
+    margin-left: 24px;
+}
+
+.login-username {
+    font-size: 28px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    color: #f4f7fb;
+}
+
+.login-slot {
+    min-width: 24px;
+    padding: 2px 4px 4px 4px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.55);
+    font-size: 24px;
+    font-family: "DejaVu Sans Mono", monospace;
+    color: #ffffff;
+    transition: all 140ms ease;
+}
+
+.login-row.active .login-slot {
+    border-bottom-color: #ffffff;
+}
+
+.login-slot.filled {
+    border-bottom-color: #7dd3fc;
+}
+
+.login-error {
+    font-size: 14px;
+    color: #ff6b6b;
+    margin-top: 8px;
+}
+
+/* --- Setup Wizard & Inline Field Editor --- */
+.wizard-container {
+    margin-left: 96px;
+}
+
+.wizard-step {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    color: rgba(186, 230, 253, 0.85);
+}
+
+.wizard-title {
+    font-size: 34px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-top: 4px;
+}
+
+.wizard-subtitle {
+    font-size: 15px;
+    color: rgba(215, 228, 244, 0.72);
+    margin-bottom: 12px;
+}
+
+.wizard-input-text {
+    font-size: 28px;
+    font-family: "DejaVu Sans Mono", monospace;
+    color: #ffffff;
+    padding: 8px 4px;
+    min-width: 260px;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.85);
+}
+
+/* --- Main Menu Split-Screen Banner & System App Headers --- */
+.split-banner {
+    margin-left: 68px;
+    margin-top: 28px;
+    padding: 7px 14px;
+    border-left: 3px solid #7dd3fc;
+    background-color: rgba(10, 18, 30, 0.72);
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    color: #e0f2fe;
+}
+
+.sysapp-header {
+    margin-left: 76px;
+    margin-top: 32px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    color: rgba(224, 242, 254, 0.88);
+}
+
+.sysapp-hint {
+    margin-left: 76px;
+    margin-bottom: 24px;
+    font-size: 12px;
+    color: rgba(200, 216, 234, 0.58);
+}
+
+/* --- Preview Window (only used in desktop preview without Sway) --- */
+.preview-split-divider {
+    background-color: rgba(255, 255, 255, 0.25);
+    min-width: 2px;
+}
+
+.preview-app-pane {
+    background-color: #111827;
+    padding: 24px;
+}
+
+.preview-app-title {
+    font-size: 28px;
+    font-weight: 600;
+    color: #f8fafc;
+}
+
+.preview-app-sub {
+    font-size: 14px;
+    color: #94a3b8;
+}

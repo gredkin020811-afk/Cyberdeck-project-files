@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Launches Sway on Rockchip RK3576 (Mali-G52 KMS/DRM + Panfrost/PanVK)
+set -euo pipefail
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=sway
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM=wayland
+export SDL_VIDEODRIVER=wayland
+export GDK_BACKEND=wayland,x11
+export WLR_DRM_NO_ATOMIC="${WLR_DRM_NO_ATOMIC:-0}"
+
+exec sway -c /etc/cyberdeck/sway/config

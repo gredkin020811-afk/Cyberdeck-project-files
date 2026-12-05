@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# First-boot initializer for Waydroid (Android runtime) on Cyberdeck OS (RK3576 / Mali-G52)
+set -euo pipefail
+
+VARIANT="${1:-VANILLA}"
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Please run as root: sudo cyberdeck-android-init [VANILLA|GAPPS]" >&2
+    exit 1
+fi
+
+echo "[cyberdeck-android] Checking kernel binder / binderfs support..."
+if [ ! -e /dev/binder ] && [ ! -e /dev/binderfs/binder-control ]; then
+    modprobe binder_linux devices="binder,hwbinder,vndbinder" 2>/dev/null || true
+fi
+
+if [ ! -e /dev/binder ] && grep -q binder /proc/filesystems; then
+    mkdir -p /dev/binderfs
+    mount -t binder binder /dev/binderfs 2>/dev/null || true
+fi
+
+if ! grep -q binder /proc/filesystems && [ ! -e /dev/binder ]; then
+    echo "[cyberdeck-android] WARNING: binder_linux / binderfs not detected in current kernel."
+    echo "Ensure CONFIG_ANDROID_BINDER_IPC=y and CONFIG_ANDROID_BINDERFS=y are enabled."
+fi
+
+echo "[cyberdeck-android] Initializing Waydroid (${VARIANT})..."
+waydroid init -s "${VARIANT}" -f
+
+# Configure Mesa / GBM gralloc when running on Mali-G52 (Panfrost / Rockchip DRM)
+WAYDROID_CFG="/var/lib/waydroid/waydroid_base.prop"
+if [ -f "${WAYDROID_CFG}" ] && ls /sys/class/drm/*/device/driver/module/drivers/*panfrost* >/dev/null 2>&1; then
+    grep -q "^ro.hardware.gralloc=" "${WAYDROID_CFG}" || echo "ro.hardware.gralloc=gbm" >> "${WAYDROID_CFG}"
+    grep -q "^ro.hardware.egl=" "${WAYDROID_CFG}" || echo "ro.hardware.egl=mesa" >> "${WAYDROID_CFG}"
+fi
+
+echo "[cyberdeck-android] Enabling Waydroid container service..."
+systemctl enable --now waydroid-container.service
+
+echo "[cyberdeck-android] Configuring multi-window mode for Cyberdeck Shell..."
+waydroid prop set persist.waydroid.multi_windows true || true
+
+echo "[cyberdeck-android] Done! Install APKs with: waydroid app install <file.apk>"

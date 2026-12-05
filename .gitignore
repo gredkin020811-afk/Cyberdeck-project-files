@@ -1,0 +1,24 @@
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+
+# Armbian / pi-gen build artifacts (nested repos / large temporary images)
+Cyberdeck-OS/build/
+Cyberdeck-OS/output/
+
+# Keep GitHub repo root clean (local reference & archive folders stay on disk only)
+Files/
+Hardware/
+PROJECT_CONTEXT.md
+Cyberdeck-Board/backup_rev1.0/
+Cyberdeck-Board/.history/
+Cyberdeck-Board/tools/freerouting.jar
+Cyberdeck-Board/FIX_REMAINING_DRC.md
+Cyberdeck-Board/verify_tmp.kicad_*
+
+# KiCad temporary/backup files
+*-backups/
+*.lck
+*.bak
+t.kicad_*

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Cyberdeck OS unified Windows PE (.exe) dispatcher
+# Inspects the PE COFF Machine header:
+#   - 0xAA64 (ARM64)       -> Native ARM64 Wine
+#   - 0x8664 (AMD64) /
+#     0x014C (i386 x86)    -> Box64 + Wine WoW64 (/opt/wine-x64/bin/wine)
+set -euo pipefail
+
+if [ "$#" -lt 1 ]; then
+    echo "Usage: cyberdeck-exe-runner <program.exe> [args...]" >&2
+    exit 1
+fi
+
+EXE_PATH="$1"
+shift
+
+detect_pe_arch() {
+    python3 - "$1" << 'PY'
+import struct, sys
+try:
+    with open(sys.argv[1], "rb") as f:
+        if f.read(2) != b"MZ":
+            print("unknown")
+            sys.exit(0)
+        f.seek(0x3C)
+        pe_offset = struct.unpack("<I", f.read(4))[0]
+        f.seek(pe_offset)
+        if f.read(4) != b"PE\x00\x00":
+            print("unknown")
+            sys.exit(0)
+        machine = struct.unpack("<H", f.read(2))[0]
+        if machine == 0xAA64:
+            print("arm64")
+        elif machine == 0x8664:
+            print("x86_64")
+        elif machine == 0x014C:
+            print("x86")
+        else:
+            print(f"0x{machine:04x}")
+except Exception:
+    print("unknown")
+PY
+}
+
+ARCH="$(detect_pe_arch "${EXE_PATH}")"
+
+case "${ARCH}" in
+    arm64)
+        export WINEPREFIX="${WINEPREFIX:-${HOME}/.wine-arm64}"
+        exec /usr/bin/wine "${EXE_PATH}" "$@"
+        ;;
+    x86_64|x86|*)
+        export WINEPREFIX="${WINEPREFIX:-${HOME}/.wine-x64}"
+        if command -v box64 >/dev/null 2>&1 && [ -x /opt/wine-x64/bin/wine ]; then
+            exec box64 /opt/wine-x64/bin/wine "${EXE_PATH}" "$@"
+        elif command -v box64 >/dev/null 2>&1 && [ -x /opt/wine-x64/bin/wine64 ]; then
+            exec box64 /opt/wine-x64/bin/wine64 "${EXE_PATH}" "$@"
+        else
+            echo "[cyberdeck-exe-runner] Box64 or Wine WoW64 (/opt/wine-x64) not found; falling back to system wine" >&2
+            exec /usr/bin/wine "${EXE_PATH}" "$@"
+        fi
+        ;;
+esac

@@ -1,0 +1,6 @@
+curl
+ca-certificates
+lxc
+python3-gbinder
+iptables
+dnsmasq-base

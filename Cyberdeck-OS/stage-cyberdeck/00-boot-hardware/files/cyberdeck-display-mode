@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# cyberdeck-display-mode: Switch between custom PCB ST7703 MIPI DSI and IO-Board HDMI/DP debug mode,
+# and adjust Wayland output rotation for the 720x1280 -> 1280x720 landscape panel.
+set -euo pipefail
+
+ENV_FILE="/boot/armbianEnv.txt"
+CONF_FILE="/etc/cyberdeck/display.conf"
+OVERLAY_NAME="rk3576-cyberdeck-dsi-st7703"
+
+usage() {
+    cat << 'EOF'
+Usage: cyberdeck-display-mode <status|enable-dsi|disable-dsi|rotate> [0|90|180|270]
+
+Commands:
+  status        Show current DSI overlay state and rotation
+  enable-dsi    Enable ST7703 MIPI DSI overlay in /boot/armbianEnv.txt (for custom Cyberdeck PCB)
+  disable-dsi   Disable ST7703 MIPI DSI overlay (pure HDMI / USB-C DP mode on BPI-CM5 Pro IO Board)
+  rotate <deg>  Set DSI-1 rotation (0, 90, 180, 270) immediately in Sway and persist in /etc/cyberdeck/display.conf
+EOF
+}
+
+cmd="${1:-status}"
+
+case "${cmd}" in
+    status)
+        dsi_state="disabled"
+        if [ -f "${ENV_FILE}" ] && grep -qE "^user_overlays=.*${OVERLAY_NAME}" "${ENV_FILE}"; then
+            dsi_state="enabled"
+        fi
+        rot="90"
+        if [ -f "${CONF_FILE}" ]; then
+            # shellcheck source=/dev/null
+            source "${CONF_FILE}"
+            rot="${DSI_ROTATION:-90}"
+        fi
+        echo "dsi_overlay=${dsi_state} rotation=${rot}"
+        ;;
+    enable-dsi)
+        if [ -f "${ENV_FILE}" ]; then
+            if grep -q "^user_overlays=" "${ENV_FILE}"; then
+                if ! grep -q "${OVERLAY_NAME}" "${ENV_FILE}"; then
+                    sed -i "s/^user_overlays=\(.*\)/user_overlays=\1 ${OVERLAY_NAME}/" "${ENV_FILE}"
+                fi
+            else
+                echo "user_overlays=${OVERLAY_NAME}" >> "${ENV_FILE}"
+            fi
+            echo "[cyberdeck-display] Enabled ${OVERLAY_NAME} in ${ENV_FILE} (takes effect on reboot)."
+        fi
+        ;;
+    disable-dsi)
+        if [ -f "${ENV_FILE}" ]; then
+            sed -i "s/\b${OVERLAY_NAME}\b//g; s/^user_overlays=[[:space:]]*$//" "${ENV_FILE}"
+            sed -i '/^$/N;/^\n$/D' "${ENV_FILE}"
+            echo "[cyberdeck-display] Disabled ${OVERLAY_NAME} in ${ENV_FILE} (HDMI/DP only on next reboot)."
+        fi
+        ;;
+    rotate)
+        deg="${2:-90}"
+        if [[ ! "${deg}" =~ ^(0|90|180|270)$ ]]; then
+            echo "Invalid rotation '${deg}'. Expected 0, 90, 180, or 270." >&2
+            exit 1
+        fi
+        mkdir -p /etc/cyberdeck
+        echo "DSI_ROTATION=${deg}" > "${CONF_FILE}"
+        if command -v swaymsg >/dev/null 2>&1 && [ -n "${SWAYSOCK:-}" ]; then
+            swaymsg "output DSI-1 transform ${deg}" >/dev/null 2>&1 || true
+        fi
+        echo "[cyberdeck-display] Set DSI-1 rotation to ${deg}°."
+        ;;
+    *)
+        usage >&2
+        exit 1
+        ;;
+esac

@@ -1,0 +1,5 @@
+python3
+evtest
+joystick
+input-utils
+jq

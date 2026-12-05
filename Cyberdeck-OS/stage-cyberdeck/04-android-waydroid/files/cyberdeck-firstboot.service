@@ -1,0 +1,14 @@
+[Unit]
+Description=Cyberdeck OS Automatic First-Boot Setup (Waydroid Android Runtime)
+After=network-online.target NetworkManager-wait-online.service
+Wants=network-online.target
+ConditionPathExists=!/var/lib/cyberdeck/firstboot.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cyberdeck-firstboot
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

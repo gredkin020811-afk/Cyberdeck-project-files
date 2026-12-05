@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Automatic first-boot provisioning for Cyberdeck OS (runs via cyberdeck-firstboot.service)
+# Downloads and initializes Android (Waydroid) automatically once network is available —
+# zero manual terminal commands required.
+set -euo pipefail
+
+STAMP="/var/lib/cyberdeck/firstboot.done"
+STATUS_FILE="/run/cyberdeck-firstboot.status"
+mkdir -p /var/lib/cyberdeck
+
+if [ -f "${STAMP}" ]; then
+    exit 0
+fi
+
+set_status() {
+    echo "$1" > "${STATUS_FILE}" || true
+    echo "[cyberdeck-firstboot] $1"
+}
+
+set_status "Waiting for network..."
+ONLINE=0
+for _ in $(seq 1 45); do
+    if curl -fsS --max-time 3 https://ota.waydro.id/ >/dev/null 2>&1 || ping -c 1 -W 2 1.1.2.2 >/dev/null 2>&1 || ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1; then
+        ONLINE=1
+        break
+    fi
+    sleep 2
+done
+
+if [ "${ONLINE}" -eq 1 ]; then
+    set_status "Initializing Android runtime (Waydroid)..."
+    if /usr/local/bin/cyberdeck-android-init VANILLA; then
+        touch "${STAMP}"
+        set_status "Ready"
+    else
+        set_status "Android init deferred (will retry on next boot)"
+        exit 1
+    fi
+else
+    set_status "Offline — Android init will run automatically once connected"
+    exit 1
+fi

@@ -1,0 +1,181 @@
+/dts-v1/;
+/plugin/;
+
+/*
+ * Cyberdeck OS — Rockchip RK3576 (Banana Pi BPi-CM5 Pro) Device Tree Overlay
+ * Panel: APTUS DBT035GEC20M043A — 3.5" IPS HD 720x1280 (mounted landscape 1280x720)
+ * Driver IC: Sitronix ST7703-V1-G5-D (3-lane MIPI DSI, 20-pin FPC, 430 nits)
+ * Touch IC: Hynitron CST18858 on I2C0_M1 (CON1 Pins 44/46, TP_INT Pin 48, TP_RST Pin 50)
+ * Backlight: TPS61165DRVR (16V 40mA) driven by LCD_BL_PWM1_CH1_M0 (CON1 Pin 41)
+ * Power/PD: BQ25895 (0x6a) & FUSB302BMPX (0x22) on I2C8 (CON1 Pins 45/47, INT Pins 35/58)
+ *
+ * Pin mapping reference: BPi-CM5 Pro / ArmSoM-CM5 2x100 DF40C Pinlist
+ *   CON2 175..195 -> MIPI_DPHY_DSI_TX (3-Lane: D0, D1, D2 + CLK)
+ *   CON1 37       -> LCD_PWREN_H
+ *   CON1 39       -> LCD_RESET_L (level-shifted 3.3V -> 1.8V on Cyberdeck-Board)
+ *   CON1 41       -> LCD_BL_PWM1_CH1_M0
+ *   CON1 44 / 46  -> I2C0_SCL_M1_TP / I2C0_SDA_M1_TP
+ *   CON1 45 / 47  -> I2C8_SCL / I2C8_SDA (BQ25895 + FUSB302)
+ */
+
+/ {
+	compatible = "armsom,cm5-rpi-cm4-io", "bananapi,bpi-cm5-pro", "rockchip,rk3576";
+
+	fragment@0 {
+		target-path = "/";
+		__overlay__ {
+			cyberdeck_backlight: cyberdeck-backlight {
+				compatible = "pwm-backlight";
+				/* TPS61165DRVR CTRL pin on CON1 Pin 41 (LCD_BL_PWM1_CH1_M0, 20kHz = 50000ns) */
+				pwms = <&pwm1_6ch_1 0 50000 0>;
+				brightness-levels = <0 8 16 32 48 64 96 128 160 192 224 255>;
+				default-brightness-level = <8>;
+				status = "okay";
+			};
+		};
+	};
+
+	/* Enable RK3576 MIPI DSI TX host for 720x1280@60Hz ST7703 3-Lane IPS panel */
+	fragment@1 {
+		target = <&dsi>;
+		__overlay__ {
+			status = "okay";
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			panel_st7703: panel@0 {
+				compatible = "sitronix,st7703", "simple-panel-dsi";
+				reg = <0>;
+				backlight = <&cyberdeck_backlight>;
+
+				/* MIPI_DSI_MODE_VIDEO(0x1) | VIDEO_BURST(0x4) | LPM(0x200) | NO_EOT(0x400) = 0x605 */
+				dsi,flags = <0x605>;
+				/* MIPI_DSI_FMT_RGB888 = 0 */
+				dsi,format = <0>;
+				/* APTUS DBT035GEC20M043A uses 3-Lane MIPI DSI (D0, D1, D2 + CLK) */
+				dsi,lanes = <3>;
+
+				width-mm = <43>;
+				height-mm = <79>;
+
+				prepare-delay-ms = <10>;
+				reset-delay-ms = <20>;
+				init-delay-ms = <20>;
+				enable-delay-ms = <120>;
+				disable-delay-ms = <50>;
+				unprepare-delay-ms = <20>;
+
+				/*
+				 * Standard ST7703 720x1280 3-lane IPS DCS init sequence (SETMIPI 0xBA byte1 = 0x32 for 3-lane)
+				 * Format: [DataType Delay_ms Len Payload...]
+				 * Update register table if APTUS DBT035GEC20M043A vendor init code differs in VCOM/GIP.
+				 */
+				panel-init-sequence = [
+					39 00 04 b9 f1 12 83
+					39 00 1c ba 32 81 05 f9 0e 0e 20 00 00 00 00 00 00 00 44 25 00 91 0a 00 00 02 4f 11 00 00 37
+					39 00 02 b8 26
+					39 00 04 bf 02 11 00
+					39 00 0b b3 0c 10 0a 50 03 ff 00 00 00 00
+					39 00 0a c0 73 73 50 50 00 00 08 70 00
+					39 00 02 bc 46
+					39 00 02 cc 0b
+					39 00 02 b4 80
+					39 00 04 b2 c8 12 30
+					39 00 0f e3 07 07 0b 0b 03 0b 00 00 00 00 ff 00 c0 10
+					39 00 0d c1 54 00 1e 1e 77 f1 ff ff cc cc 77 77
+					39 00 03 b5 07 07
+					39 00 03 b6 2c 2c
+					39 00 40 e9 82 10 06 05 a2 0a a5 12 31 23 37 83 04 a0 27 38 0c 00 03 00 00 00 0c 00 03 00 00 00 75 75 31 88 88 88 88 88 88 13 88 64 64 20 88 88 88 88 88 88 02 88 00 00 00 00 00 00 00 00 00 00 00 00 00
+					39 00 3e ea 02 21 00 00 00 00 00 00 00 00 00 00 02 46 02 88 88 88 88 88 88 64 88 13 57 13 88 88 88 88 88 88 75 88 23 10 00 00 30 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 30 0a a5 00 00 00 00
+					39 00 23 e0 00 09 0e 29 2d 3c 41 37 07 0b 0d 10 11 0f 12 11 18 00 09 0e 29 2d 3c 41 37 07 0b 0d 10 11 0f 12 11 18
+					05 78 01 11
+					05 14 01 29
+				];
+
+				panel-exit-sequence = [
+					05 14 01 28
+					05 78 01 10
+				];
+
+				display-timings {
+					native-mode = <&st7703_720x1280>;
+					st7703_720x1280: timing0 {
+						clock-frequency = <64000000>;
+						hactive = <720>;
+						vactive = <1280>;
+						hfront-porch = <40>;
+						hsync-len = <10>;
+						hback-porch = <40>;
+						vfront-porch = <16>;
+						vsync-len = <4>;
+						vback-porch = <12>;
+						hsync-active = <0>;
+						vsync-active = <0>;
+						de-active = <0>;
+						pixelclk-active = <0>;
+					};
+				};
+			};
+		};
+	};
+
+	/* Enable I2C0 (CON1 Pins 44/46) for Capacitive Touch CST18858 */
+	fragment@2 {
+		target = <&i2c0>;
+		__overlay__ {
+			status = "okay";
+			clock-frequency = <400000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			touchscreen@15 {
+				compatible = "hynitron,cst18858", "hynitron,cst340";
+				reg = <0x15>;
+				touchscreen-size-x = <720>;
+				touchscreen-size-y = <1280>;
+				status = "okay";
+			};
+		};
+	};
+
+	/* Enable I2C8 (CON1 Pins 45/47) for BQ25895 1S Li-Po Charger & FUSB302BMPX USB-C PD */
+	fragment@3 {
+		target = <&i2c8>;
+		__overlay__ {
+			status = "okay";
+			clock-frequency = <400000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			charger@6a {
+				compatible = "ti,bq25895";
+				reg = <0x6a>;
+				ti,battery-regulation-voltage = <4208000>;
+				ti,charge-current = <3008000>;
+				ti,termination-current = <256000>;
+				ti,precharge-current = <256000>;
+				ti,minimum-sys-voltage = <3500000>;
+				ti,boost-voltage = <5000000>;
+				ti,boost-max-current = <1500000>;
+				status = "okay";
+			};
+
+			usbc0: fusb302@22 {
+				compatible = "fcs,fusb302";
+				reg = <0x22>;
+				status = "okay";
+
+				connector {
+					compatible = "usb-c-connector";
+					label = "USB-C";
+					data-role = "dual";
+					power-role = "dual";
+					try-power-role = "sink";
+					source-pdos = <0x00019096>; /* 5V 1.5A */
+					sink-pdos = <0x0001912c 0x0002d12c 0x0003c0fa>; /* 5V/3A, 9V/3A, 12V/2.5A */
+					op-sink-microwatt = <15000000>;
+				};
+			};
+		};
+	};
+};

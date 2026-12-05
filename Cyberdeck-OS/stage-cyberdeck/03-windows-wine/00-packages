@@ -1,0 +1,7 @@
+wine
+winetricks
+cabextract
+p7zip-full
+xz-utils
+curl
+jq

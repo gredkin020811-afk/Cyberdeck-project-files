@@ -1,0 +1,6 @@
+device-tree-compiler
+i2c-tools
+nvme-cli
+usbutils
+alsa-utils
+brightnessctl

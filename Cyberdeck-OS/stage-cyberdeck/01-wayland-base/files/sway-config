@@ -1,0 +1,68 @@
+# Cyberdeck OS Sway Configuration — Banana Pi BPi-CM5 Pro (RK3576)
+# Zero window borders, zero status bars, pure fullscreen & 50/50 split-screen.
+
+default_border none
+default_floating_border none
+hide_edge_borders both
+gaps inner 0
+gaps outer 0
+focus_follows_mouse yes
+
+# Auto-hide pointer after 3s of wheel/keyboard use; reappears immediately on PSP stick / touch move
+seat * hide_cursor 3000
+
+# --- Display Configuration (3.5" 720x1280 ST7703 MIPI DSI -> 1280x720 Landscape) ---
+# Native ST7703 panel scanout is 720x1280 portrait; rotate 90° to 1280x720 (16:9).
+# External HDMI / USB-C DisplayPort Alt Mode monitors stay in native landscape.
+output DSI-1 transform 90 scale 1
+input type:touch map_to_output DSI-1
+
+# Apply user-saved DSI rotation from /etc/cyberdeck/display.conf if customized
+exec_always --no-startup-id sh -c 'if [ -f /etc/cyberdeck/display.conf ]; then . /etc/cyberdeck/display.conf; [ -n "${DSI_ROTATION:-}" ] && swaymsg "output DSI-1 transform ${DSI_ROTATION}" >/dev/null 2>&1 || true; fi'
+
+# --- RP2040 55-Key Keyboard (US + RU layouts, physical Lang switch key) ---
+input type:keyboard {
+    xkb_layout "us,ru"
+    xkb_options "grp:alt_shift_toggle,grp:win_space_toggle"
+    repeat_delay 260
+    repeat_rate 35
+}
+
+# Support dedicated 'Lang' key on Row 5 right (whether RP2040 sends XF86Keyboard, ISO_Next_Group, or F13)
+bindsym XF86Keyboard input type:keyboard xkb_switch_layout next
+bindsym F13 input type:keyboard xkb_switch_layout next
+
+# Workspace 1: Cyberdeck Shell (Login + PS3 XMB-style wheel menu)
+assign [app_id="org.cyberdeck.shell"] workspace 1
+for_window [app_id="org.cyberdeck.shell"] border none, fullscreen enable
+
+# Workspace 2: Programs (100% fullscreen for 1 app, 50/50 side-by-side for 2 apps)
+workspace_layout default
+
+# --- Physical Hardware Buttons (RP2040 USB HID -> Sway bindsym) ---
+# Left-edge Close Button (KEY_CLOSE = 206 -> XF86Close) + keyboard fallbacks
+bindsym XF86Close exec /usr/local/bin/cyberdeck-wm close
+bindsym Mod1+F4 exec /usr/local/bin/cyberdeck-wm close
+bindsym Mod4+q exec /usr/local/bin/cyberdeck-wm close
+bindsym F12 exec /usr/local/bin/cyberdeck-wm close
+
+# Left-edge Menu / Split-Screen Toggle Button (KEY_MENU = 139 -> Menu)
+bindsym Menu exec /usr/local/bin/cyberdeck-wm toggle-menu
+bindsym Mod4+m exec /usr/local/bin/cyberdeck-wm toggle-menu
+
+# Fn-layer Brightness & Audio keys
+bindsym XF86MonBrightnessUp exec brightnessctl set +10%
+bindsym XF86MonBrightnessDown exec brightnessctl set 10%-
+bindsym XF86AudioRaiseVolume exec wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+bindsym XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+bindsym XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+
+# Split-screen focus navigation (Left / Right pane)
+bindsym Mod1+Left focus left
+bindsym Mod1+Right focus right
+
+# Emergency terminal shortcut
+bindsym Mod4+Return exec foot
+
+# Launch Cyberdeck Shell automatically on Workspace 1
+exec_always --no-startup-id sh -c 'pgrep -f cyberdeck_shell.py >/dev/null || /usr/local/bin/cyberdeck-shell'
