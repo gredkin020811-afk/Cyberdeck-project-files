@@ -50,7 +50,13 @@ if ! id -u "${FIRST_USER_NAME}" >/dev/null 2>&1; then
     useradd -m -s /bin/bash -G sudo "${FIRST_USER_NAME}"
 fi
 echo "${FIRST_USER_NAME}:${FIRST_USER_PASS}" | chpasswd
-echo "root:${FIRST_USER_PASS}" | chpasswd
+# Lock root password and forbid SSH root login (security hardening against default password)
+passwd -l root || true
+mkdir -p /etc/ssh/sshd_config.d
+cat > /etc/ssh/sshd_config.d/99-cyberdeck-hardening.conf << 'EOF'
+PermitRootLogin no
+EOF
+chage -d 0 "${FIRST_USER_NAME}" || true
 
 cat > "/etc/sudoers.d/90-cyberdeck-${FIRST_USER_NAME}" << EOF
 ${FIRST_USER_NAME} ALL=(ALL) NOPASSWD: /sbin/reboot, /sbin/poweroff, /bin/systemctl reboot, /bin/systemctl poweroff, /usr/local/bin/cyberdeck-display-mode, /usr/local/bin/cyberdeck-android-init

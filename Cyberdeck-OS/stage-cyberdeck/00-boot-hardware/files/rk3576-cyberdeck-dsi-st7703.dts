@@ -11,11 +11,11 @@
  *
  * Pin mapping reference: BPi-CM5 Pro / ArmSoM-CM5 2x100 DF40C Pinlist
  *   CON2 175..195 -> MIPI_DPHY_DSI_TX (3-Lane: D0, D1, D2 + CLK)
- *   CON1 37       -> LCD_PWREN_H
  *   CON1 39       -> LCD_RESET_L (level-shifted 3.3V -> 1.8V on Cyberdeck-Board)
  *   CON1 41       -> LCD_BL_PWM1_CH1_M0
  *   CON1 44 / 46  -> I2C0_SCL_M1_TP / I2C0_SDA_M1_TP
  *   CON1 45 / 47  -> I2C8_SCL / I2C8_SDA (BQ25895 + FUSB302)
+ *   CON1 35 / 58  -> CHG_INT_N / FUSB_INT_N
  */
 
 / {
@@ -35,8 +35,39 @@
 		};
 	};
 
-	/* Enable RK3576 MIPI DSI TX host for 720x1280@60Hz ST7703 3-Lane IPS panel */
+	/* Enable PWM1_CH1 controller used by cyberdeck_backlight */
 	fragment@1 {
+		target = <&pwm1_6ch_1>;
+		__overlay__ {
+			status = "okay";
+		};
+	};
+
+	/* Enable RK3576 VOP2 VP1 -> MIPI DSI display pipeline */
+	fragment@2 {
+		target = <&dsi_in_vp1>;
+		__overlay__ {
+			status = "okay";
+		};
+	};
+
+	fragment@3 {
+		target = <&vp1_out_dsi>;
+		__overlay__ {
+			status = "okay";
+		};
+	};
+
+	fragment@4 {
+		target = <&route_dsi>;
+		__overlay__ {
+			status = "okay";
+			connect = <&vp1_out_dsi>;
+		};
+	};
+
+	/* Enable RK3576 MIPI DSI TX host for 720x1280@60Hz ST7703 3-Lane IPS panel */
+	fragment@5 {
 		target = <&dsi>;
 		__overlay__ {
 			status = "okay";
@@ -47,6 +78,8 @@
 				compatible = "sitronix,st7703", "simple-panel-dsi";
 				reg = <0>;
 				backlight = <&cyberdeck_backlight>;
+				/* CON1 Pin 39 (LCD_RESET_L, active-low, 3.3V->1.8V divided on PCB) — verify GPIO bank/pin on BPi-CM5 Pro */
+				reset-gpios = <&gpio0 18 1>; /* GPIO0_C2 / active-low placeholder — confirm with gpioinfo on hardware */
 
 				/* MIPI_DSI_MODE_VIDEO(0x1) | VIDEO_BURST(0x4) | LPM(0x200) | NO_EOT(0x400) = 0x605 */
 				dsi,flags = <0x605>;
@@ -119,11 +152,13 @@
 		};
 	};
 
-	/* Enable I2C0 (CON1 Pins 44/46) for Capacitive Touch CST18858 */
-	fragment@2 {
+	/* Enable I2C0 on M1 pins (CON1 Pins 44/46) for Capacitive Touch CST18858 */
+	fragment@6 {
 		target = <&i2c0>;
 		__overlay__ {
 			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <&i2c0m1_xfer>;
 			clock-frequency = <400000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -138,11 +173,13 @@
 		};
 	};
 
-	/* Enable I2C8 (CON1 Pins 45/47) for BQ25895 1S Li-Po Charger & FUSB302BMPX USB-C PD */
-	fragment@3 {
+	/* Enable I2C8 (CON1 Pins 45/47) for BQ25895 1S Li-Po Charger & FUSB302BMPX USB-C PD (sink-only) */
+	fragment@7 {
 		target = <&i2c8>;
 		__overlay__ {
 			status = "okay";
+			pinctrl-names = "default";
+			pinctrl-0 = <&i2c8m1_xfer>;
 			clock-frequency = <400000>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -150,28 +187,32 @@
 			charger@6a {
 				compatible = "ti,bq25895";
 				reg = <0x6a>;
+				/* CHG_INT_N wired to CON1 Pin 35 (active-low falling edge) — verify GPIO bank/pin on hardware */
+				interrupt-parent = <&gpio2>;
+				interrupts = <12 2>; /* IRQ_TYPE_EDGE_FALLING = 2 */
 				ti,battery-regulation-voltage = <4208000>;
 				ti,charge-current = <3008000>;
 				ti,termination-current = <256000>;
 				ti,precharge-current = <256000>;
 				ti,minimum-sys-voltage = <3500000>;
-				ti,boost-voltage = <5000000>;
-				ti,boost-max-current = <1500000>;
 				status = "okay";
 			};
 
 			usbc0: fusb302@22 {
 				compatible = "fcs,fusb302";
 				reg = <0x22>;
+				/* FUSB_INT_N wired to CON1 Pin 58 (USBCC_INT_L, active-low) — verify GPIO bank/pin on hardware */
+				interrupt-parent = <&gpio0>;
+				interrupts = <17 8>; /* IRQ_TYPE_LEVEL_LOW = 8 */
 				status = "okay";
 
 				connector {
 					compatible = "usb-c-connector";
 					label = "USB-C";
 					data-role = "dual";
-					power-role = "dual";
+					/* BQ25895 OTG pin is tied to GND on Cyberdeck-Board Rev 1.2 -> sink-only charging */
+					power-role = "sink";
 					try-power-role = "sink";
-					source-pdos = <0x00019096>; /* 5V 1.5A */
 					sink-pdos = <0x0001912c 0x0002d12c 0x0003c0fa>; /* 5V/3A, 9V/3A, 12V/2.5A */
 					op-sink-microwatt = <15000000>;
 				};

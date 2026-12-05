@@ -74,13 +74,23 @@ BUILTIN_ITEMS = [
 def hash_password(raw: str) -> str:
     if not raw:
         return ""
-    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+    salt = os.urandom(16)
+    dk = hashlib.pbkdf2_hmac("sha256", raw.encode("utf-8"), salt, 100_000)
+    return f"pbkdf2_sha256${salt.hex()}${dk.hex()}"
 
 
 def verify_password(raw: str, stored_hash: str) -> bool:
     if not stored_hash:
         return True
-    return hash_password(raw) == stored_hash
+    if stored_hash.startswith("pbkdf2_sha256$"):
+        try:
+            _, salt_hex, dk_hex = stored_hash.split("$", 2)
+            dk = hashlib.pbkdf2_hmac("sha256", raw.encode("utf-8"), bytes.fromhex(salt_hex), 100_000)
+            return dk.hex() == dk_hex
+        except Exception:
+            return False
+    # Backward compatibility with legacy unsalted sha256 configs
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest() == stored_hash
 
 
 def default_config() -> Dict[str, Any]:
@@ -277,20 +287,46 @@ def set_dsi_rotation(deg: int) -> int:
     return deg
 
 
+def _lipo_1s_voltage_to_pct(volts: float) -> int:
+    """Piecewise-linear 1S Li-Po state-of-charge estimate from BQ25895 voltage_now (no fuel gauge)."""
+    curve = (
+        (3.30, 0), (3.55, 10), (3.68, 20), (3.74, 30), (3.78, 40),
+        (3.82, 50), (3.87, 60), (3.94, 70), (4.02, 80), (4.11, 90), (4.20, 100),
+    )
+    if volts <= curve[0][0]:
+        return 0
+    if volts >= curve[-1][0]:
+        return 100
+    for (v0, p0), (v1, p1) in zip(curve, curve[1:]):
+        if v0 <= volts <= v1:
+            return int(round(p0 + (volts - v0) / (v1 - v0) * (p1 - p0)))
+    return 50
+
+
 def get_rk3576_telemetry() -> str:
     parts: List[str] = []
     ps_root = Path("/sys/class/power_supply")
     if ps_root.is_dir():
         for psy in sorted(ps_root.iterdir()):
             cap_file = psy / "capacity"
+            volt_file = psy / "voltage_now"
+            status_f = psy / "status"
+            st = status_f.read_text(encoding="utf-8").strip() if status_f.is_file() else ""
+            bolt = "⚡" if st.lower() == "charging" else ""
             if cap_file.is_file():
                 try:
                     cap = int(cap_file.read_text(encoding="utf-8").strip())
-                    status_f = psy / "status"
-                    st = status_f.read_text(encoding="utf-8").strip() if status_f.is_file() else ""
-                    bolt = "⚡" if st.lower() == "charging" else ""
                     parts.append(f"BAT {cap}%{bolt}")
                     break
+                except Exception:
+                    pass
+            elif volt_file.is_file():
+                try:
+                    volts = int(volt_file.read_text(encoding="utf-8").strip()) / 1_000_000.0
+                    if 2.5 <= volts <= 4.5:
+                        cap = _lipo_1s_voltage_to_pct(volts)
+                        parts.append(f"BAT ~{cap}% ({volts:.2f}V){bolt}")
+                        break
                 except Exception:
                     pass
     tz0 = Path("/sys/class/thermal/thermal_zone0/temp")

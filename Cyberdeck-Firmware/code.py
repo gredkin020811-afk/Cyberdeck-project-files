@@ -11,7 +11,6 @@ Matches Cyberdeck-Board Rev 1.1 exact RP2040 QFN-56 pinout:
 import time
 import board
 import analogio
-import digitalio
 import keypad
 import rotaryio
 import usb_hid
@@ -78,7 +77,14 @@ LAYER_BASE = [
     ],
 ]
 
-# Layer 1 (Fn held): Arrows (WASD / IJKL), brackets, equals, tilde, F1..F10, brightness/volume
+# Layer 1 (Fn held): Arrows (WASD / IJKL), brackets, equals, tilde, F1..F12, and ConsumerControl (Mute/Vol/Bright)
+# Tuple ("cc", ConsumerControlCode.*) sends a USB HID Consumer Control event
+CC_MUTE = ("cc", ConsumerControlCode.MUTE)
+CC_VOLDN = ("cc", ConsumerControlCode.VOLUME_DECREMENT)
+CC_VOLUP = ("cc", ConsumerControlCode.VOLUME_INCREMENT)
+CC_BRDN = ("cc", ConsumerControlCode.BRIGHTNESS_DECREMENT)
+CC_BRUP = ("cc", ConsumerControlCode.BRIGHTNESS_INCREMENT)
+
 LAYER_FN = [
     [
         Keycode.GRAVE_ACCENT, Keycode.F1, Keycode.F2, Keycode.F3, Keycode.F4, Keycode.F5,
@@ -93,8 +99,8 @@ LAYER_FN = [
         NONE, Keycode.LEFT_ARROW, Keycode.DOWN_ARROW, Keycode.RIGHT_ARROW, Keycode.BACKSLASH, Keycode.ENTER, NONE,
     ],
     [
-        Keycode.LEFT_SHIFT, Keycode.F11, Keycode.F12, NONE, NONE, NONE,
-        NONE, Keycode.PAGE_DOWN, Keycode.PAGE_UP, NONE, NONE, NONE, NONE,
+        Keycode.LEFT_SHIFT, Keycode.F11, Keycode.F12, CC_MUTE, CC_VOLDN, CC_VOLUP,
+        Keycode.PAGE_DOWN, Keycode.PAGE_UP, CC_BRDN, CC_BRUP, NONE, NONE, NONE,
     ],
     [
         Keycode.LEFT_CONTROL, Keycode.GUI, Keycode.LEFT_ALT, FN_KEY, NONE, NONE,
@@ -151,7 +157,9 @@ while True:
             fn_held = event.pressed
         elif event.pressed:
             code = LAYER_FN[r][c] if (fn_held and LAYER_FN[r][c] is not None) else base_code
-            if code is not None and code != FN_KEY:
+            if isinstance(code, tuple) and code[0] == "cc":
+                cc.send(code[1])
+            elif code is not None and code != FN_KEY:
                 kbd.press(code)
                 pressed_codes[event.key_number] = code
         else:
@@ -170,8 +178,8 @@ while True:
             mouse.press(Mouse.RIGHT_BUTTON) if bevt.pressed else mouse.release(Mouse.RIGHT_BUTTON)
         elif idx == 2:  # MMB (Encoder click)
             mouse.press(Mouse.MIDDLE_BUTTON) if bevt.pressed else mouse.release(Mouse.MIDDLE_BUTTON)
-        elif idx == 3:  # Close button -> F12 (bound in sway-config to cyberdeck-wm close)
-            kbd.press(Keycode.F12) if bevt.pressed else kbd.release(Keycode.F12)
+        elif idx == 3:  # Close button -> F14 (Linux evdev maps F14 to XF86Launch5 -> cyberdeck-wm close)
+            kbd.press(Keycode.F14) if bevt.pressed else kbd.release(Keycode.F14)
         elif idx == 4:  # Menu button -> Application/Menu (bound in sway-config to toggle-menu)
             kbd.press(Keycode.APPLICATION) if bevt.pressed else kbd.release(Keycode.APPLICATION)
         bevt = direct_btns.events.get()

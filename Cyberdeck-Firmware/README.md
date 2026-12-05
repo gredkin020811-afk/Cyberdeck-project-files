@@ -6,8 +6,9 @@
 - **Матрица 5×13 (55 клавиш)**: `ROW0..ROW4 = GP0..GP4`, `COL0..COL12 = GP5..GP17` (диод `1N4148WS` катодом к `ROW`).
 - **Стик PSP 2000**: `PSP_X = GP27 (ADC1)`, `PSP_Y = GP28 (ADC2)` — автокалибровка центра при включении.
 - **Энкодер колёсика**: `ENC_A = GP18`, `ENC_B = GP19`, нажатие `ENC_MMB = GP20`.
-- **Кнопки мыши и системные**: `LMB = GP21`, `RMB = GP22`, `Close = GP23` (`F12` → `cyberdeck-wm close`), `Menu = GP24` (`Menu` → `cyberdeck-wm toggle-menu`).
-- **Клавиша `Lang`**: отправляет `F13`, привязанный в `sway-config` к переключению раскладки `US / RU`.
+- **Кнопки мыши и системные**: `LMB = GP21`, `RMB = GP22`, `Close = GP23` (`F14` → `XF86Launch5` → `cyberdeck-wm close`, без конфликта с `F12`), `Menu = GP24` (`Menu` → `cyberdeck-wm toggle-menu`).
+- **Клавиша `Lang`**: отправляет `F13` (`XF86Tools` в Linux evdev), привязанный в `sway-config` к переключению раскладки `US / RU`.
+- **Слой `Fn`**: `Fn+C/V/B` — Mute / Громкость − / +, `Fn+,/.` — Яркость − / + (через USB HID `ConsumerControl`), `Fn+1..0/Z/X` — `F1..F12`, `Fn+WASD/IJKL` — стрелки.
 
 ## Прошивка (без программатора, по USB UF2)
 

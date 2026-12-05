@@ -28,9 +28,9 @@ input type:keyboard {
     repeat_rate 35
 }
 
-# Support dedicated 'Lang' key on Row 5 right (whether RP2040 sends XF86Keyboard, ISO_Next_Group, or F13)
+# Support dedicated 'Lang' key on Row 5 right (RP2040 sends F13 -> Linux evdev maps F13 to XF86Tools)
+bindsym XF86Tools input type:keyboard xkb_switch_layout next
 bindsym XF86Keyboard input type:keyboard xkb_switch_layout next
-bindsym F13 input type:keyboard xkb_switch_layout next
 
 # Workspace 1: Cyberdeck Shell (Login + PS3 XMB-style wheel menu)
 assign [app_id="org.cyberdeck.shell"] workspace 1
@@ -40,11 +40,11 @@ for_window [app_id="org.cyberdeck.shell"] border none, fullscreen enable
 workspace_layout default
 
 # --- Physical Hardware Buttons (RP2040 USB HID -> Sway bindsym) ---
-# Left-edge Close Button (KEY_CLOSE = 206 -> XF86Close) + keyboard fallbacks
+# Left-edge Close Button (RP2040 sends F14 -> Linux evdev maps F14 to XF86Launch5; does NOT conflict with F12!)
 bindsym XF86Close exec /usr/local/bin/cyberdeck-wm close
+bindsym XF86Launch5 exec /usr/local/bin/cyberdeck-wm close
 bindsym Mod1+F4 exec /usr/local/bin/cyberdeck-wm close
 bindsym Mod4+q exec /usr/local/bin/cyberdeck-wm close
-bindsym F12 exec /usr/local/bin/cyberdeck-wm close
 
 # Left-edge Menu / Split-Screen Toggle Button (KEY_MENU = 139 -> Menu)
 bindsym Menu exec /usr/local/bin/cyberdeck-wm toggle-menu

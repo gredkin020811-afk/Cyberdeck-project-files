@@ -681,7 +681,6 @@ def main() -> None:
 
     set_pad_net(board, j1, "16", "USB_RP_DP")
     set_pad_net(board, j1, "18", "USB_RP_DN")
-    set_pad_net(board, j1, "37", "LCD_PWREN")
     set_pad_net(board, j1, "39", "LCD_RST_3V3")
     set_pad_net(board, j1, "41", "LCD_BL_PWM")
     set_pad_net(board, j1, "44", "TP_I2C0_SCL")
@@ -708,7 +707,6 @@ def main() -> None:
     for p in (107, 108, 113, 114, 119, 120, 125, 126, 131, 132, 137, 138, 144, 150, 155, 156, 161, 162, 167, 168, 173, 174, 179, 180, 185, 186, 191, 192, 197, 198):
         set_pad_net(board, j2, str(p - 100), "GND")
 
-    set_pad_net(board, j2, "1", "USB_OTG_ID")
     set_pad_net(board, j2, "3", "USBC_D_N")
     set_pad_net(board, j2, "5", "USBC_D_P")
     set_pad_net(board, j2, "52", "SOC_SSTX1_P")
@@ -895,18 +893,19 @@ def main() -> None:
         set_pad_net(board, cap, "1", n1); set_pad_net(board, cap, "2", n2)
 
     # 8. Core Electronics on F.Cu Middle Strip (Y = +0.5 .. +15.0) — Spacious, Zero Courtyard Overlap!
+    # RP2040 QFN-56 exact official pinout: IOVDD=1,10,22,33,42,49 + ADC_AVDD=43 + VREG_IN=44 + USB_VDD=48
     u1 = add_fp(board, "Package_DFN_QFN.pretty", "QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm", "U1", "RP2040", -18.5, 4.8, 0.0)
     set_pad_net(board, u1, "57", "GND"); set_pad_net(board, u1, "", "GND"); set_pad_net(board, u1, "19", "GND")
-    for p in (1, 8, 22, 29, 34, 43, 44, 48, 49):
+    for p in (1, 10, 22, 33, 42, 43, 44, 48, 49):
         set_pad_net(board, u1, str(p), "+3V3")
     for p in (23, 45, 50):
         set_pad_net(board, u1, str(p), "+1V1_RP")
     for idx, pin in enumerate((2, 3, 4, 5, 6)):
         set_pad_net(board, u1, str(pin), f"ROW{idx}")
-    for idx, pin in enumerate((7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 27, 28)):
+    for idx, pin in enumerate((7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 27, 28)):
         set_pad_net(board, u1, str(pin), f"COL{idx}")
-    set_pad_net(board, u1, "30", "ENC_A"); set_pad_net(board, u1, "31", "ENC_B"); set_pad_net(board, u1, "32", "ENC_MMB")
-    set_pad_net(board, u1, "33", "BTN_LMB"); set_pad_net(board, u1, "35", "BTN_RMB"); set_pad_net(board, u1, "36", "BTN_CLOSE"); set_pad_net(board, u1, "37", "BTN_MENU")
+    set_pad_net(board, u1, "29", "ENC_A"); set_pad_net(board, u1, "30", "ENC_B"); set_pad_net(board, u1, "31", "ENC_MMB")
+    set_pad_net(board, u1, "32", "BTN_LMB"); set_pad_net(board, u1, "34", "BTN_RMB"); set_pad_net(board, u1, "35", "BTN_CLOSE"); set_pad_net(board, u1, "36", "BTN_MENU")
     set_pad_net(board, u1, "39", "PSP_X"); set_pad_net(board, u1, "40", "PSP_Y")
     set_pad_net(board, u1, "20", "RP_XIN"); set_pad_net(board, u1, "21", "RP_XOUT_R")
     set_pad_net(board, u1, "24", "RP_SWCLK"); set_pad_net(board, u1, "25", "RP_SWDIO"); set_pad_net(board, u1, "26", "RP_RUN")
@@ -945,6 +944,10 @@ def main() -> None:
     set_pad_net(board, c_rp_3v3a, "1", "+3V3"); set_pad_net(board, c_rp_3v3a, "2", "GND")
     c_rp_3v3b = add_fp(board, "Capacitor_SMD.pretty", "C_0402_1005Metric", "C19", "100nF", -14.2, 12.2, 90.0)
     set_pad_net(board, c_rp_3v3b, "1", "+3V3"); set_pad_net(board, c_rp_3v3b, "2", "GND")
+    # Per-IOVDD decoupling capacitors around RP2040 (matches RPi Pico Hardware Design Guide, clear of right-edge escape!)
+    for ref, cx_c, cy_c in [("C38", -23.5, 8.6), ("C39", -23.5, 1.2), ("C40", -14.0, 9.8), ("C41", -16.5, -0.6)]:
+        cc_rp = add_fp(board, "Capacitor_SMD.pretty", "C_0402_1005Metric", ref, "100nF", cx_c, cy_c, 0.0)
+        set_pad_net(board, cc_rp, "1", "+3V3"); set_pad_net(board, cc_rp, "2", "GND")
 
     for ref, lbl, yp, nname in [
         ("TP_BOOT", "BOOTSEL", 21.0, "RP_BOOT_PAD"),
@@ -990,9 +993,11 @@ def main() -> None:
 
     r_ilim = add_fp(board, "Resistor_SMD.pretty", "R_0402_1005Metric", "R13", "130R_1%", -2.5, -0.6, 0.0)
     set_pad_net(board, r_ilim, "1", "BQ_ILIM"); set_pad_net(board, r_ilim, "2", "GND")
-    r_ts1 = add_fp(board, "Resistor_SMD.pretty", "R_0402_1005Metric", "R14", "10k_1%", -6.5, 11.2, 0.0)
+    # BQ25895 TS thermistor divider for 10k NTC (103AT) per TI datasheet Section 8.3.7.3:
+    # RT1 = 5.23k (REGN->TS), RT2 = 30.1k (TS->GND) -> 58.9% REGN at 25°C (center of charging window!)
+    r_ts1 = add_fp(board, "Resistor_SMD.pretty", "R_0402_1005Metric", "R14", "5.23k_1%", -6.5, 11.2, 0.0)
     set_pad_net(board, r_ts1, "1", "BQ_REGN"); set_pad_net(board, r_ts1, "2", "BQ_TS")
-    r_ts2 = add_fp(board, "Resistor_SMD.pretty", "R_0402_1005Metric", "R15", "10k_1%", -6.5, 12.8, 0.0)
+    r_ts2 = add_fp(board, "Resistor_SMD.pretty", "R_0402_1005Metric", "R15", "30.1k_1%", -6.5, 12.8, 0.0)
     set_pad_net(board, r_ts2, "1", "BQ_TS"); set_pad_net(board, r_ts2, "2", "GND")
     r_stat = add_fp(board, "Resistor_SMD.pretty", "R_0402_1005Metric", "R16", "10k", -10.5, 11.2, 0.0)
     set_pad_net(board, r_stat, "1", "BQ_STAT"); set_pad_net(board, r_stat, "2", "+3V3")
@@ -1053,9 +1058,12 @@ def main() -> None:
     r_u4_ilim = add_fp(board, "Resistor_SMD.pretty", "R_0402_1005Metric", "R24", "100k_1%", 24.8, 12.6, 0.0)
     set_pad_net(board, r_u4_ilim, "1", "U4_ILIM"); set_pad_net(board, r_u4_ilim, "2", "GND")
 
-    for ref, xp, yp in [("C30", 24.5, 1.5), ("C31", 26.8, 1.5), ("C32", 24.5, 14.0)]:
+    for ref, xp, yp in [("C30", 24.5, 1.5), ("C31", 26.8, 1.5), ("C32", 24.5, 15.6), ("C43", 27.6, 5.2)]:
         c5 = add_fp(board, "Capacitor_SMD.pretty", "C_0805_2012Metric", ref, "22uF_16V", xp, yp, 90.0)
         set_pad_net(board, c5, "1", "+5V_SYS"); set_pad_net(board, c5, "2", "GND")
+    # Extra 22uF input bulk capacitor on VSYS right next to U4 (TPS61088)
+    c_vsys_in = add_fp(board, "Capacitor_SMD.pretty", "C_0805_2012Metric", "C42", "22uF_16V", 20.5, 3.2, 0.0)
+    set_pad_net(board, c_vsys_in, "1", "VSYS"); set_pad_net(board, c_vsys_in, "2", "GND")
 
     # U5: TPS62132RGTR + L_3V3
     u5 = add_fp(board, "Package_DFN_QFN.pretty", "QFN-16-1EP_3x3mm_P0.5mm_EP1.675x1.675mm", "U5", "TPS62132RGTR", -0.5, 11.2, 0.0)
@@ -1071,7 +1079,7 @@ def main() -> None:
 
     l_3v3 = add_fp(board, "Inductor_SMD.pretty", "L_Coilcraft_XAL4020-XXX", "L_3V3", "2.2uH_4.5A", 5.2, 11.2, 0.0)
     set_pad_net(board, l_3v3, "1", "U5_SW"); set_pad_net(board, l_3v3, "2", "+3V3")
-    c_u5_ss = add_fp(board, "Capacitor_SMD.pretty", "C_0402_1005Metric", "C33", "3.3nF", -0.5, 14.5, 0.0)
+    c_u5_ss = add_fp(board, "Capacitor_SMD.pretty", "C_0402_1005Metric", "C33", "3.3nF", 2.4, 8.8, 0.0)
     set_pad_net(board, c_u5_ss, "1", "U5_SS"); set_pad_net(board, c_u5_ss, "2", "GND")
     c_u5_in = add_fp(board, "Capacitor_SMD.pretty", "C_0805_2012Metric", "C34", "10uF", -3.8, 11.2, 90.0)
     set_pad_net(board, c_u5_in, "1", "+5V_SYS"); set_pad_net(board, c_u5_in, "2", "GND")

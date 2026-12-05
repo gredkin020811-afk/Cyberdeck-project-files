@@ -12,6 +12,7 @@ pipewire-pulse
 wireplumber
 seatd
 foot
+chromium
 wl-clipboard
 xdg-utils
 fonts-dejavu-core
