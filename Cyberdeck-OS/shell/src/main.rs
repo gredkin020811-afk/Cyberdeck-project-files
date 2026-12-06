@@ -4,7 +4,7 @@ mod widgets;
 
 use config::{
     accent_name, accent_rgb, hash_password, home_dir, is_image_path, load_config, next_accent,
-    save_config, verify_password, MenuItem, ShellConfig, AVATAR_PRESETS,
+    save_config, shell_quote, verify_password, MenuItem, ShellConfig, AVATAR_PRESETS,
 };
 use gtk4::gdk::{Display, Key, ModifierType};
 use gtk4::gio::ApplicationFlags;
@@ -1294,9 +1294,10 @@ impl ShellController {
                 .file_stem()
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_default();
+            let quoted = shell_quote(&p.to_string_lossy());
             self.launch_single(&MenuItem {
                 name: stem,
-                exec: format!("/usr/local/bin/cyberdeck-exe-runner \"{}\"", p.display()),
+                exec: format!("/usr/local/bin/cyberdeck-exe-runner {quoted}"),
                 ..Default::default()
             });
         } else if fs::metadata(&p)
@@ -1307,15 +1308,17 @@ impl ShellController {
                 .file_stem()
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_default();
+            let quoted = shell_quote(&p.to_string_lossy());
             self.launch_single(&MenuItem {
                 name: stem,
-                exec: format!("\"{}\"", p.display()),
+                exec: quoted,
                 ..Default::default()
             });
         } else {
+            let quoted = shell_quote(&p.to_string_lossy());
             self.launch_single(&MenuItem {
                 name: item.name.clone(),
-                exec: format!("xdg-open \"{}\"", p.display()),
+                exec: format!("xdg-open {quoted}"),
                 ..Default::default()
             });
         }

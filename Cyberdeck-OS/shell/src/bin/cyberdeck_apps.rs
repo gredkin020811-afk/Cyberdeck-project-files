@@ -16,6 +16,18 @@ struct AppEntry {
     exec: String,
 }
 
+fn shell_quote(arg: &str) -> String {
+    if !arg.is_empty()
+        && arg
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_./:=@+".contains(c))
+    {
+        arg.to_string()
+    } else {
+        format!("'{}'", arg.replace('\'', "'\"'\"'"))
+    }
+}
+
 fn clean_exec(raw: &str) -> String {
     let mut parts = Vec::new();
     for token in raw.split_whitespace() {
@@ -147,7 +159,7 @@ fn scan_linux_x86() -> Vec<AppEntry> {
                 category: "x86".to_string(),
                 runtime: "box64".to_string(),
                 icon: String::new(),
-                exec: format!("box64 \"{}\"", p.display()),
+                exec: format!("box64 {}", shell_quote(&p.to_string_lossy())),
             })
         })
         .collect()
@@ -191,7 +203,10 @@ fn scan_windows_apps() -> Vec<AppEntry> {
                 category: "windows".to_string(),
                 runtime: "wine".to_string(),
                 icon: String::new(),
-                exec: format!("/usr/local/bin/cyberdeck-exe-runner \"{}\"", exe.display()),
+                exec: format!(
+                    "/usr/local/bin/cyberdeck-exe-runner {}",
+                    shell_quote(&exe.to_string_lossy())
+                ),
             })
         })
         .collect()
@@ -226,7 +241,7 @@ fn scan_android_apps() -> Vec<AppEntry> {
                     category: "android".to_string(),
                     runtime: "waydroid".to_string(),
                     icon: String::new(),
-                    exec: format!("waydroid app launch {pkg}"),
+                    exec: format!("waydroid app launch {}", shell_quote(&pkg)),
                 });
             }
             current_name.clear();

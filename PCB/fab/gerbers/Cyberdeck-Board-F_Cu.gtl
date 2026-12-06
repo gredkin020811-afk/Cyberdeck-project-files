@@ -1,12 +1,12 @@
 %TF.GenerationSoftware,KiCad,Pcbnew,10.0.8-10.0.8~ubuntu26.10.1*%
-%TF.CreationDate,2026-12-05T19:25:24+05:00*%
+%TF.CreationDate,2026-12-06T19:58:34+05:00*%
 %TF.ProjectId,Cyberdeck-Board,43796265-7264-4656-936b-2d426f617264,rev?*%
 %TF.SameCoordinates,Original*%
 %TF.FileFunction,Copper,L1,Top*%
 %TF.FilePolarity,Positive*%
 %FSLAX46Y46*%
 G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
-G04 Created by KiCad (PCBNEW 10.0.8-10.0.8~ubuntu26.10.1) date 2026-12-05 19:25:24*
+G04 Created by KiCad (PCBNEW 10.0.8-10.0.8~ubuntu26.10.1) date 2026-12-06 19:58:34*
 %MOMM*%
 %LPD*%
 G01*
@@ -210,6 +210,9 @@ G04 Aperture macros list end*
 %TD*%
 %TA.AperFunction,Conductor*%
 %ADD69C,0.150000*%
+%TD*%
+%TA.AperFunction,Conductor*%
+%ADD70C,0.240000*%
 %TD*%
 G04 APERTURE END LIST*
 D10*
@@ -618,7 +621,6 @@ D28*
 %TO.P,U4,12*%
 X122150000Y-92250000D03*
 %TO.P,U4,13*%
-%TO.N,N/C*%
 X122150000Y-91750000D03*
 %TO.P,U4,14*%
 %TO.N,+5V_SYS*%
@@ -5294,6 +5296,10 @@ X101300000Y-128650000D02*
 X101600000Y-128350000D01*
 X101100000Y-128650000D02*
 X101300000Y-128650000D01*
+%TO.N,GND*%
+D70*
+X122150000Y-91750000D02*
+X122150000Y-92250000D01*
 %TD*%
 %TA.AperFunction,Conductor*%
 %TO.N,BQ_SW*%

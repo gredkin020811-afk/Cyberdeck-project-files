@@ -38,6 +38,10 @@ echo "[cyberdeck-android] Enabling Waydroid container service..."
 systemctl enable --now waydroid-container.service
 
 echo "[cyberdeck-android] Configuring multi-window mode for Cyberdeck Shell..."
-waydroid prop set persist.waydroid.multi_windows true || true
+if [ -f "${WAYDROID_CFG}" ]; then
+    grep -q "^persist.waydroid.multi_windows=" "${WAYDROID_CFG}" \
+        || echo "persist.waydroid.multi_windows=true" >> "${WAYDROID_CFG}"
+fi
+waydroid prop set persist.waydroid.multi_windows true 2>/dev/null || true
 
 echo "[cyberdeck-android] Done! Install APKs with: waydroid app install <file.apk>"

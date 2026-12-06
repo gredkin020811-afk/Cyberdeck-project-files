@@ -13,4 +13,4 @@
 ```bash
 make preview
 ```
-(или `cargo run --release --manifest-path shell/Cargo.toml --bin cyberdeck-shell -- --windowed --no-login`, чтобы сразу открыть меню; пароли по умолчанию в предпросмотре: `user` → `1234`, `root` → `root`).
+(или `cargo run --release --manifest-path shell/Cargo.toml --bin cyberdeck-shell -- --windowed --no-login`, чтобы сразу открыть меню; при первом запуске откроется мастер первоначальной настройки OOBE, который сохраняет профиль в `~/.config/cyberdeck/shell.json`).

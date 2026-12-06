@@ -343,3 +343,15 @@ pub fn get_rk3576_telemetry() -> String {
         parts.join("  •  ")
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lipo_curve_bounds_and_midpoint() {
+        assert_eq!(lipo_1s_voltage_to_pct(3.0), 0);
+        assert_eq!(lipo_1s_voltage_to_pct(3.82), 50);
+        assert_eq!(lipo_1s_voltage_to_pct(4.25), 100);
+    }
+}

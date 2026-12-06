@@ -205,11 +205,41 @@ pub fn load_config() -> ShellConfig {
 }
 
 pub fn save_config(cfg: &ShellConfig) {
+    use std::os::unix::fs::PermissionsExt;
+
     let dir = config_dir();
     let _ = fs::create_dir_all(&dir);
     if let Ok(json) = serde_json::to_string_pretty(cfg) {
-        let _ = fs::write(config_file(), json);
+        let final_path = config_file();
+        let tmp_path = dir.join("shell.json.tmp");
+        if fs::write(&tmp_path, json).is_ok() {
+            let _ = fs::set_permissions(&tmp_path, fs::Permissions::from_mode(0o600));
+            let _ = fs::rename(&tmp_path, &final_path);
+        }
     }
+}
+
+pub fn shell_quote(arg: &str) -> String {
+    if !arg.is_empty()
+        && arg
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_./:=@+".contains(c))
+    {
+        arg.to_string()
+    } else {
+        format!("'{}'", arg.replace('\'', "'\"'\"'"))
+    }
+}
+
+fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (&x, &y) in a.iter().zip(b.iter()) {
+        diff |= x ^ y;
+    }
+    diff == 0
 }
 
 pub fn hash_password(raw: &str) -> String {
@@ -217,7 +247,7 @@ pub fn hash_password(raw: &str) -> String {
         return String::new();
     }
     let mut salt = [0u8; 16];
-    let _ = getrandom::getrandom(&mut salt);
+    getrandom::getrandom(&mut salt).expect("OS CSPRNG unavailable");
     let mut dk = [0u8; 32];
     let _ = pbkdf2::<Hmac<Sha256>>(raw.as_bytes(), &salt, 100_000, &mut dk);
     format!("pbkdf2_sha256${}${}", hex::encode(salt), hex::encode(dk))
@@ -234,14 +264,44 @@ pub fn verify_password(raw: &str, stored_hash: &str) -> bool {
         let Ok(salt) = hex::decode(salt_hex) else {
             return false;
         };
+        let Ok(expected_dk) = hex::decode(dk_hex) else {
+            return false;
+        };
         let mut dk = [0u8; 32];
         if pbkdf2::<Hmac<Sha256>>(raw.as_bytes(), &salt, 100_000, &mut dk).is_err() {
             return false;
         }
-        return hex::encode(dk) == dk_hex;
+        return ct_eq(&dk, &expected_dk);
     }
     // Legacy unsalted SHA-256 compatibility
     let mut hasher = Sha256::new();
     hasher.update(raw.as_bytes());
-    hex::encode(hasher.finalize()) == stored_hash
+    ct_eq(hex::encode(hasher.finalize()).as_bytes(), stored_hash.as_bytes())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn password_hash_and_verify_roundtrip() {
+        let h = hash_password("s3cr3t!");
+        assert!(h.starts_with("pbkdf2_sha256$"));
+        assert!(verify_password("s3cr3t!", &h));
+        assert!(!verify_password("wrong", &h));
+        assert!(verify_password("", ""));
+    }
+
+    #[test]
+    fn shell_quote_escapes_metacharacters() {
+        assert_eq!(shell_quote("/usr/bin/app"), "/usr/bin/app");
+        assert_eq!(shell_quote("my file $(id).exe"), "'my file $(id).exe'");
+        assert_eq!(shell_quote("a'b"), "'a'\"'\"'b'");
+    }
+
+    #[test]
+    fn accent_cycling_wraps() {
+        assert_eq!(next_accent("ice", -1), "mono");
+        assert_eq!(next_accent("mono", 1), "ice");
+    }
 }

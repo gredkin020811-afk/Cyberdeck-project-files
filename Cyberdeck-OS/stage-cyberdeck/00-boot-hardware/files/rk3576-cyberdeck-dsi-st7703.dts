@@ -212,7 +212,6 @@
 					data-role = "dual";
 					/* BQ25895 OTG pin is tied to GND on Cyberdeck-Board Rev 1.2 -> sink-only charging */
 					power-role = "sink";
-					try-power-role = "sink";
 					sink-pdos = <0x0001912c 0x0002d12c 0x0003c0fa>; /* 5V/3A, 9V/3A, 12V/2.5A */
 					op-sink-microwatt = <15000000>;
 				};

@@ -8,7 +8,7 @@
   - 8 ядер (`4× Cortex-A72 + 4× Cortex-A53`), нативное ядро ARM64 с размером страницы **4 KB** (идеальная совместимость с `Box64`, `Wine WoW64` и `Waydroid` без костылей).
   - Графика **ARM Mali-G52 MC3** (Wayland `Sway` + KMS/DRM + Mesa `Panfrost` / `PanVK`).
 - **Дисплей (`APTUS DBT035GEC20M043A`, `ST7703` MIPI DSI + тач `CST18858`)**:
-  - Device Tree Overlay [`rk3576-cyberdeck-dsi-st7703.dts`](stage-cyberdeck/00-boot-hardware/files/rk3576-cyberdeck-dsi-st7703.dts) под `720×1280@60Hz` (4 линии MIPI DSI на `CON2 175–196`, подсветка `PWM1` на пине `41`, шина тача `I2C0_M1` на пинах `44/46`).
+  - Device Tree Overlay [`rk3576-cyberdeck-dsi-st7703.dts`](stage-cyberdeck/00-boot-hardware/files/rk3576-cyberdeck-dsi-st7703.dts) под `720×1280@60Hz` (3 линии MIPI DSI на `CON2 175–195`, подсветка `PWM1` на пине `41`, шина тача `I2C0_M1` на пинах `44/46`).
   - Автоматический разворот `DSI-1` на `90°` в альбомные **`1280×720` (16:9)** с привязкой емкостного тача к экрану и сохранением нативного режима для внешних мониторов по HDMI / USB-C DisplayPort Alt Mode.
   - Утилита `cyberdeck-display-mode` для мгновенного переключения между кастомной платой (`enable-dsi`) и отладкой по HDMI на официальной `BPI-CM5 Pro IO Board` (`disable-dsi`).
 - **Питание, USB-C PD и накопитель**:
@@ -54,7 +54,7 @@
 # 1. Скачать сборочный фреймворк Armbian
 make setup
 
-# 2. Проверить синтаксис всех скриптов, оверлея и Python-модулей
+# 2. Проверить синтаксис всех скриптов, оверлея и Rust-оболочки
 make check
 
 # 3. Собрать образ для BPi-CM5 Pro (.img.xz появится в build/armbian/output/images/)

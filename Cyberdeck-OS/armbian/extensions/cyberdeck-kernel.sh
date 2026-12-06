@@ -16,11 +16,13 @@ function custom_kernel_config__cyberdeck_rk3576() {
         ./scripts/config --enable CONFIG_ANDROID_BINDERFS
         ./scripts/config --set-str CONFIG_ANDROID_BINDER_DEVICES "binder,hwbinder,vndbinder"
 
-        # 3.5" 720x1280 ST7703 MIPI DSI panel + PWM1 backlight
+        # 3.5" 720x1280 ST7703 MIPI DSI panel + PWM1 backlight + CST18858/CST340 I2C touch
         ./scripts/config --enable CONFIG_DRM_PANEL_SIMPLE
         ./scripts/config --enable CONFIG_DRM_PANEL_SITRONIX_ST7703
         ./scripts/config --enable CONFIG_BACKLIGHT_CLASS_DEVICE
         ./scripts/config --enable CONFIG_BACKLIGHT_PWM
+        ./scripts/config --enable CONFIG_INPUT_TOUCHSCREEN
+        ./scripts/config --module CONFIG_TOUCHSCREEN_HYNITRON_CSTXXX
 
         # USB-C PD / DP AltMode (FUSB302) & 1S Li-Po Power-Path Charger (BQ25895)
         ./scripts/config --enable CONFIG_TYPEC

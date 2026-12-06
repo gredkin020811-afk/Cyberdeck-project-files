@@ -8288,6 +8288,7 @@
 			(size 0.6 0.24)
 			(layers "F.Cu" "F.Mask" "F.Paste")
 			(roundrect_rratio 0.21)
+			(net "GND")
 			(uuid "0c432ff2-7cd5-42cc-b98a-cbf336fe55e5")
 		)
 		(pad "14" smd roundrect
@@ -89288,4 +89289,12 @@
 		)
 	)
 	(embedded_fonts no)
+	(segment
+		(start 122.15 91.75)
+		(end 122.15 92.25)
+		(width 0.24)
+		(layer "F.Cu")
+		(net "GND")
+		(uuid "90029747-66ad-4200-881f-ff18217a80b7")
+	)
 )

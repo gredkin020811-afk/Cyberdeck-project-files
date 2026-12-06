@@ -16,15 +16,13 @@ if [ "${ARCH}" != "aarch64" ]; then
 fi
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TMP_OVERLAY="/tmp/cyberdeck-live-overlay"
+TMP_OVERLAY="$(mktemp -d /tmp/cyberdeck-live-overlay.XXXXXX)"
 
 cleanup() {
     rm -rf "${TMP_OVERLAY}"
 }
 trap cleanup EXIT
 
-rm -rf "${TMP_OVERLAY}"
-mkdir -p "${TMP_OVERLAY}"
 cp "${ROOT_DIR}/config/armbian.config" "${TMP_OVERLAY}/armbian.config"
 cp -a "${ROOT_DIR}/stage-cyberdeck" "${TMP_OVERLAY}/stage-cyberdeck"
 rm -rf "${TMP_OVERLAY}/stage-cyberdeck/05-cyberdeck-tools/files/shell"
@@ -32,7 +30,7 @@ mkdir -p "${TMP_OVERLAY}/stage-cyberdeck/05-cyberdeck-tools/files/shell"
 tar --exclude=target -cf - -C "${ROOT_DIR}/shell" . | tar -xf - -C "${TMP_OVERLAY}/stage-cyberdeck/05-cyberdeck-tools/files/shell"
 
 echo "[cyberdeck] Applying Cyberdeck OS stages to live RK3576 system..."
-CYBERDECK_OVERLAY_SRC="${TMP_OVERLAY}" bash "${ROOT_DIR}/armbian/customize-image.sh" \
+CYBERDECK_LIVE_INSTALL=1 CYBERDECK_OVERLAY_SRC="${TMP_OVERLAY}" bash "${ROOT_DIR}/armbian/customize-image.sh" \
     "$(. /etc/os-release && echo "${VERSION_CODENAME:-bookworm}")" \
     "rk35xx" \
     "bpi-cm5-pro" \

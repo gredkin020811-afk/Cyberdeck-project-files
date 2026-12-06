@@ -23,12 +23,20 @@ if [ -d files/shell ]; then
         on_chroot << 'EOF'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y --no-install-recommends cargo rustc libgtk-4-dev pkg-config ca-certificates
+apt-get install -y --no-install-recommends curl build-essential libgtk-4-dev pkg-config ca-certificates
+# Debian 12 Bookworm ships rustc/cargo 1.63, which cannot compile gtk4 0.9 or Cargo.lock v4.
+# Install a current stable Rust toolchain via rustup inside the build environment if needed.
+if ! command -v cargo >/dev/null 2>&1 || [ "$(rustc --version | awk '{print $2}' | cut -d. -f2)" -lt 80 ]; then
+    export RUSTUP_HOME=/tmp/cyberdeck-rustup
+    export CARGO_HOME=/tmp/cyberdeck-cargo
+    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable --no-modify-path
+    export PATH="${CARGO_HOME}/bin:${PATH}"
+fi
 cargo build --release --manifest-path /tmp/cyberdeck-shell-src/Cargo.toml
 install -m 755 /tmp/cyberdeck-shell-src/target/release/cyberdeck-shell /opt/cyberdeck/shell/cyberdeck-shell
 install -m 755 /tmp/cyberdeck-shell-src/target/release/cyberdeck-wm /usr/local/bin/cyberdeck-wm
 install -m 755 /tmp/cyberdeck-shell-src/target/release/cyberdeck-apps /usr/local/bin/cyberdeck-apps
-rm -rf /tmp/cyberdeck-shell-src
+rm -rf /tmp/cyberdeck-shell-src /tmp/cyberdeck-rustup /tmp/cyberdeck-cargo
 EOF
     fi
 

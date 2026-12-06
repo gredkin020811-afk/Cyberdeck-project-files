@@ -20,7 +20,7 @@ set_status() {
 set_status "Waiting for network..."
 ONLINE=0
 for _ in $(seq 1 45); do
-    if curl -fsS --max-time 3 https://ota.waydro.id/ >/dev/null 2>&1 || ping -c 1 -W 2 1.1.2.2 >/dev/null 2>&1 || ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1; then
+    if curl -fsS --max-time 3 https://ota.waydro.id/ >/dev/null 2>&1 || ping -c 1 -W 2 1.1.1.1 >/dev/null 2>&1 || ping -c 1 -W 2 8.8.8.8 >/dev/null 2>&1; then
         ONLINE=1
         break
     fi

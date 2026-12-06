@@ -8,10 +8,15 @@ BOARD="${3:-armsom-cm5-rpi-cm4-io}"
 BUILD_DESKTOP="${4:-no}"
 
 OVERLAY_SRC="${CYBERDECK_OVERLAY_SRC:-/tmp/overlay}"
+# Preserve caller-provided overrides across armbian.config sourcing
+_OVR_DSI_OVERLAY="${CYBERDECK_ENABLE_DSI_OVERLAY:-}"
+_OVR_DSI_ROTATION="${CYBERDECK_DSI_ROTATION:-}"
 if [ -f "${OVERLAY_SRC}/armbian.config" ]; then
     # shellcheck source=/dev/null
     source "${OVERLAY_SRC}/armbian.config"
 fi
+[ -n "${_OVR_DSI_OVERLAY}" ] && CYBERDECK_ENABLE_DSI_OVERLAY="${_OVR_DSI_OVERLAY}"
+[ -n "${_OVR_DSI_ROTATION}" ] && CYBERDECK_DSI_ROTATION="${_OVR_DSI_ROTATION}"
 
 export DEBIAN_FRONTEND=noninteractive
 export ROOTFS_DIR=""
@@ -48,10 +53,14 @@ update-locale "LANG=${LOCALE_DEFAULT}" || true
 
 if ! id -u "${FIRST_USER_NAME}" >/dev/null 2>&1; then
     useradd -m -s /bin/bash -G sudo "${FIRST_USER_NAME}"
+    echo "${FIRST_USER_NAME}:${FIRST_USER_PASS}" | chpasswd
+elif [ "${CYBERDECK_LIVE_INSTALL:-0}" != "1" ]; then
+    echo "${FIRST_USER_NAME}:${FIRST_USER_PASS}" | chpasswd
 fi
-echo "${FIRST_USER_NAME}:${FIRST_USER_PASS}" | chpasswd
-# Lock root password and forbid SSH root login (security hardening against default password)
-passwd -l root || true
+# Lock root password and forbid SSH root login on fresh image builds (avoid locking out live-install admins)
+if [ "${CYBERDECK_LIVE_INSTALL:-0}" != "1" ]; then
+    passwd -l root || true
+fi
 mkdir -p /etc/ssh/sshd_config.d
 cat > /etc/ssh/sshd_config.d/99-cyberdeck-hardening.conf << 'EOF'
 PermitRootLogin no
@@ -61,7 +70,7 @@ EOF
 # chage -d 0 "${FIRST_USER_NAME}" || true
 
 cat > "/etc/sudoers.d/90-cyberdeck-${FIRST_USER_NAME}" << EOF
-${FIRST_USER_NAME} ALL=(ALL) NOPASSWD: /sbin/reboot, /sbin/poweroff, /bin/systemctl reboot, /bin/systemctl poweroff, /usr/local/bin/cyberdeck-display-mode, /usr/local/bin/cyberdeck-android-init
+${FIRST_USER_NAME} ALL=(ALL) NOPASSWD: /sbin/reboot, /sbin/poweroff, /usr/sbin/reboot, /usr/sbin/poweroff, /bin/systemctl reboot, /bin/systemctl poweroff, /usr/bin/systemctl reboot, /usr/bin/systemctl poweroff, /usr/local/bin/cyberdeck-display-mode, /usr/local/bin/cyberdeck-android-init
 EOF
 chmod 440 "/etc/sudoers.d/90-cyberdeck-${FIRST_USER_NAME}"
 
