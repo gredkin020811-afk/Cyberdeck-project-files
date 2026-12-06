@@ -28,7 +28,8 @@ mkdir -p "${TMP_OVERLAY}"
 cp "${ROOT_DIR}/config/armbian.config" "${TMP_OVERLAY}/armbian.config"
 cp -a "${ROOT_DIR}/stage-cyberdeck" "${TMP_OVERLAY}/stage-cyberdeck"
 rm -rf "${TMP_OVERLAY}/stage-cyberdeck/05-cyberdeck-tools/files/shell"
-cp -a "${ROOT_DIR}/shell" "${TMP_OVERLAY}/stage-cyberdeck/05-cyberdeck-tools/files/shell"
+mkdir -p "${TMP_OVERLAY}/stage-cyberdeck/05-cyberdeck-tools/files/shell"
+tar --exclude=target -cf - -C "${ROOT_DIR}/shell" . | tar -xf - -C "${TMP_OVERLAY}/stage-cyberdeck/05-cyberdeck-tools/files/shell"
 
 echo "[cyberdeck] Applying Cyberdeck OS stages to live RK3576 system..."
 CYBERDECK_OVERLAY_SRC="${TMP_OVERLAY}" bash "${ROOT_DIR}/armbian/customize-image.sh" \

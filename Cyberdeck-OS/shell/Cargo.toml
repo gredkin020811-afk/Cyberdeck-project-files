@@ -1,0 +1,34 @@
+[package]
+name = "cyberdeck-shell"
+version = "0.0.5"
+edition = "2021"
+description = "Native Rust/GTK4 graphical shell, Sway WM controller, and app registry for Cyberdeck OS"
+
+[[bin]]
+name = "cyberdeck-shell"
+path = "src/main.rs"
+
+[[bin]]
+name = "cyberdeck-wm"
+path = "src/bin/cyberdeck_wm.rs"
+
+[[bin]]
+name = "cyberdeck-apps"
+path = "src/bin/cyberdeck_apps.rs"
+
+[dependencies]
+gtk4 = { version = "0.9", features = ["v4_8"] }
+pangocairo = "0.20"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
+hmac = "0.12"
+sha2 = "0.10"
+getrandom = "0.2"
+hex = "0.4"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

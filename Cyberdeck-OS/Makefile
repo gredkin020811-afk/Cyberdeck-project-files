@@ -10,7 +10,7 @@ install-device:
 	sudo ./scripts/install-on-device.sh
 
 preview:
-	python3 shell/cyberdeck_shell.py --windowed
+	cargo run --release --manifest-path shell/Cargo.toml --bin cyberdeck-shell -- --windowed
 
 check:
 	@echo "Checking shell script syntax..."
@@ -31,11 +31,8 @@ check:
 	else \
 		grep -q "/plugin/;" stage-cyberdeck/00-boot-hardware/files/rk3576-cyberdeck-dsi-st7703.dts; \
 	fi
-	@echo "Checking Python scripts..."
-	@python3 -m py_compile \
-		stage-cyberdeck/05-cyberdeck-tools/files/cyberdeck-apps \
-		shell/cyberdeck_shell.py \
-		shell/cyberdeck-wm
+	@echo "Checking Rust shell, WM controller, and app registry..."
+	@cargo check --manifest-path shell/Cargo.toml
 	@echo "All checks passed!"
 
 clean:

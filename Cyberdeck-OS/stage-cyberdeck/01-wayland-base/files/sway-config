@@ -65,4 +65,4 @@ bindsym Mod1+Right focus right
 bindsym Mod4+Return exec foot
 
 # Launch Cyberdeck Shell automatically on Workspace 1
-exec_always --no-startup-id sh -c 'pgrep -f cyberdeck_shell.py >/dev/null || /usr/local/bin/cyberdeck-shell'
+exec_always --no-startup-id sh -c 'pgrep -x cyberdeck-shell >/dev/null || /usr/local/bin/cyberdeck-shell'

@@ -6,6 +6,7 @@ __pycache__/
 # Armbian / pi-gen build artifacts (nested repos / large temporary images)
 Cyberdeck-OS/build/
 Cyberdeck-OS/output/
+Cyberdeck-OS/shell/target/
 
 # Keep GitHub repo root clean (local reference & archive folders stay on disk only)
 Files/

@@ -42,8 +42,8 @@
 │   ├── 02-x86-box64/               # Box64 (generic-arm под RK3576) + binfmt_misc
 │   ├── 03-windows-wine/            # Wine WoW64 + Wine ARM64 + cyberdeck-exe-runner
 │   ├── 04-android-waydroid/        # Waydroid + авто-инициализация при первом подключении к сети
-│   └── 05-cyberdeck-tools/         # cyberdeck-apps + udev-правила ввода и подсветки
-└── shell/                          # Графическая оболочка Cyberdeck Shell (GTK4 + Cairo, 1280×720)
+│   └── 05-cyberdeck-tools/         # udev-правила ввода, подсветка и установка Rust-оболочки
+└── shell/                          # Нативная оболочка на Rust (cyberdeck-shell, cyberdeck-wm, cyberdeck-apps; GTK4 + Cairo)
 ```
 
 ## Сборка прошиваемого образа (`.img.xz`) на ПК
