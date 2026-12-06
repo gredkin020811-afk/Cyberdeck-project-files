@@ -11,11 +11,11 @@ Cyberdeck-OS/output/
 Files/
 Hardware/
 PROJECT_CONTEXT.md
-Cyberdeck-Board/backup_rev1.0/
-Cyberdeck-Board/.history/
-Cyberdeck-Board/tools/freerouting.jar
-Cyberdeck-Board/FIX_REMAINING_DRC.md
-Cyberdeck-Board/verify_tmp.kicad_*
+PCB/backup_rev1.0/
+PCB/.history/
+PCB/tools/freerouting.jar
+PCB/verify_tmp.kicad_*
+3D-Model/v4/*.bak
 
 # KiCad temporary/backup files
 *-backups/
