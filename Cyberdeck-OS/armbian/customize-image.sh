@@ -56,7 +56,9 @@ mkdir -p /etc/ssh/sshd_config.d
 cat > /etc/ssh/sshd_config.d/99-cyberdeck-hardening.conf << 'EOF'
 PermitRootLogin no
 EOF
-chage -d 0 "${FIRST_USER_NAME}" || true
+# Do not force password expiry here: tty1 uses autologin and a forced change can block
+# first-boot kiosk startup. Prompt for password change in OOBE/manual setup instead.
+# chage -d 0 "${FIRST_USER_NAME}" || true
 
 cat > "/etc/sudoers.d/90-cyberdeck-${FIRST_USER_NAME}" << EOF
 ${FIRST_USER_NAME} ALL=(ALL) NOPASSWD: /sbin/reboot, /sbin/poweroff, /bin/systemctl reboot, /bin/systemctl poweroff, /usr/local/bin/cyberdeck-display-mode, /usr/local/bin/cyberdeck-android-init

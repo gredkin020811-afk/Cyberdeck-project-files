@@ -324,8 +324,11 @@ def get_rk3576_telemetry() -> str:
                 try:
                     volts = int(volt_file.read_text(encoding="utf-8").strip()) / 1_000_000.0
                     if 2.5 <= volts <= 4.5:
-                        cap = _lipo_1s_voltage_to_pct(volts)
-                        parts.append(f"BAT ~{cap}% ({volts:.2f}V){bolt}")
+                        if st.lower() == "charging":
+                            parts.append(f"BAT {volts:.2f}V{bolt}")
+                        else:
+                            cap = _lipo_1s_voltage_to_pct(volts)
+                            parts.append(f"BAT ~{cap}% ({volts:.2f}V){bolt}")
                         break
                 except Exception:
                     pass

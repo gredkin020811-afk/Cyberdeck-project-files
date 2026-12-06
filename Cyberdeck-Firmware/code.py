@@ -1,11 +1,11 @@
 """
 Cyberdeck RP2040 USB HID Firmware (CircuitPython)
-Matches Cyberdeck-Board Rev 1.1 exact RP2040 QFN-56 pinout:
+Matches Cyberdeck-Board Rev 1.2 exact RP2040 QFN-56 pinout:
   - 5x13 55-key matrix (COL -> switch -> diode -> ROW, diode cathode on ROW)
   - PSP 2000 analog stick (ADC1=GPIO27 X, ADC2=GPIO28 Y) -> USB Mouse pointer
   - Side EC11/PEC12R rotary encoder (GPIO18/19) + MMB (GPIO20) -> Scroll wheel + Middle click
   - Rear mouse triggers: LMB (GPIO21), RMB (GPIO22)
-  - Left-edge system buttons: Close (GPIO23 -> F12 / Sway close), Menu (GPIO24 -> Application/Menu)
+  - Left-edge system buttons: Close (GPIO23 -> F14 / XF86Launch5 / Sway close), Menu (GPIO24 -> Application/Menu / F13)
 """
 
 import time
