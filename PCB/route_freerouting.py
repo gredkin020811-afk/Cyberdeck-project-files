@@ -70,7 +70,7 @@ def _add_pour(board, lyr, net_name, pts, priority=0, clr=0.18, cut_psp=False):
         hidx = o.NewHole(pidx)
         for k in range(24):
             ang = 2.0 * math.pi * k / 24.0
-            o.Append(kpt(-34.0 + 5.45 * math.cos(ang), 9.5 + 5.45 * math.sin(ang)), pidx, hidx)
+            o.Append(kpt(34.0 + 5.45 * math.cos(ang), 9.5 + 5.45 * math.sin(ang)), pidx, hidx)
     board.Add(z)
 
 # High-current local copper pours around BQ25895 (U2/L_CHG) and TPS61088 (U4/L_5V) on F.Cu + wide +5V_SYS bus on In2.Cu
@@ -80,7 +80,7 @@ _add_pour(board, pcbnew.F_Cu, "BQ_SW",   [(-1.0, 1.8), (4.2, 1.8), (4.2, 5.2), (
 _add_pour(board, pcbnew.F_Cu, "+5V_SYS", [(21.0, 0.5), (28.0, 0.5), (28.0, 15.5), (21.0, 15.5)], priority=2, clr=0.16)
 _add_pour(board, pcbnew.In2_Cu, "+5V_SYS", [(-12.0, 10.0), (26.0, 10.0), (26.0, 26.5), (-12.0, 26.5)], priority=2, clr=0.16)
 
-outline_pts = [(-42.1, -37.1), (42.1, -37.1), (42.1, 1.1), (38.1, 1.1), (38.1, 18.9), (42.1, 18.9), (42.1, 67.1), (-42.1, 67.1)]
+outline_pts = [(-42.1, -37.1), (42.1, -37.1), (42.1, 67.1), (-42.1, 67.1), (-42.1, 16.4), (-38.1, 16.4), (-38.1, -1.4), (-42.1, -1.4)]
 for lyr in (pcbnew.F_Cu, pcbnew.B_Cu):
     _add_pour(board, lyr, "GND", outline_pts, priority=0, clr=0.18, cut_psp=True)
 

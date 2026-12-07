@@ -238,10 +238,12 @@ class FineOuterRouter:
         self.via_occ[-vmargin:, :] = -1
         self.via_occ[:, :vmargin] = -1
         self.via_occ[:, -vmargin:] = -1
+        # Left Scroll_Wheel notch: Case X in [-42.5..-38.5], Y in [-1.0..16.0] -> KiCad X [57.5..61.5], Y [84.0..101.0]
         for li in range(2):
-            self._mark_box(self.occ[li], 137.9, 80.9, 142.6, 99.1, -1)
-        self._mark_box(self.via_occ, 137.7, 80.7, 142.6, 99.3, -1)
-        cx_k, cy_k = OX - 34.0, OY - 9.5
+            self._mark_box(self.occ[li], 57.4, 83.4, 62.1, 101.6, -1)
+        self._mark_box(self.via_occ, 57.4, 83.2, 62.3, 101.8, -1)
+        # Front-right PSP-2000 Edge.Cuts hole: Case (+34.0, +9.5) -> KiCad (134.0, 90.5)
+        cx_k, cy_k = OX + 34.0, OY - 9.5
         xs = self.x0 + np.arange(self.nx)[:, None] * self.step
         ys = self.y0 + np.arange(self.ny)[None, :] * self.step
         self.occ[:, (xs - cx_k) ** 2 + (ys - cy_k) ** 2 <= 5.45 ** 2] = -1

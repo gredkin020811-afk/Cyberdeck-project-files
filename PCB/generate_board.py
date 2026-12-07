@@ -174,14 +174,14 @@ def add_zone(
     poly_idx = outline.NewOutline()
     for x, y in pts_case:
         outline.Append(kpt(x, y), poly_idx)
-    # Add explicit hole around PSP-2000 Edge.Cuts circle (-34.0, +9.5, R=5.0mm -> hole R=5.45mm) if inside zone
+    # Add explicit hole around PSP-2000 Edge.Cuts circle (+34.0, +9.5, R=5.0mm -> hole R=5.45mm) if inside zone
     xs = [p[0] for p in pts_case]
     ys = [p[1] for p in pts_case]
-    if cut_psp_hole and min(xs) < -28.0 and max(xs) > -40.0 and min(ys) < 15.0 and max(ys) > 4.0:
+    if cut_psp_hole and min(xs) < 28.0 and max(xs) > 40.0 and min(ys) < 15.0 and max(ys) > 4.0:
         hole_idx = outline.NewHole(poly_idx)
         for k in range(24):
             ang = 2.0 * math.pi * k / 24.0
-            outline.Append(kpt(-34.0 + 5.45 * math.cos(ang), 9.5 + 5.45 * math.sin(ang)), poly_idx, hole_idx)
+            outline.Append(kpt(34.0 + 5.45 * math.cos(ang), 9.5 + 5.45 * math.sin(ang)), poly_idx, hole_idx)
     board.Add(z)
     return z
 
@@ -619,16 +619,16 @@ def main() -> None:
     ds.m_SolderMaskMinWidth = pcbnew.FromMM(0.00)
     ds.m_AllowSoldermaskBridgesInFPs = True
 
-    # 1. Board Outline (Edge.Cuts): 85 x 105 mm + Right Scroll_Wheel Notch + PSP Hole
+    # 1. Board Outline (Edge.Cuts): 85 x 105 mm + Left Scroll_Wheel Notch + Front-Right PSP Hole
     poly = [
         (-42.5, -37.5),
         (42.5, -37.5),
-        (42.5, 1.5),
-        (38.5, 1.5),
-        (38.5, 18.5),
-        (42.5, 18.5),
         (42.5, 67.5),
         (-42.5, 67.5),
+        (-42.5, 16.0),
+        (-38.5, 16.0),
+        (-38.5, -1.0),
+        (-42.5, -1.0),
         (-42.5, -37.5),
     ]
     for i in range(len(poly) - 1):
@@ -640,10 +640,10 @@ def main() -> None:
         seg.SetEnd(kpt(*poly[i + 1]))
         board.Add(seg)
 
-    add_graphic_circle(board, -34.0, 9.5, 5.0, pcbnew.Edge_Cuts, 0.10)
-    add_graphic_circle(board, -34.0, 9.5, 8.5, pcbnew.F_Fab, 0.12)
+    add_graphic_circle(board, 34.0, 9.5, 5.0, pcbnew.Edge_Cuts, 0.10)
+    add_graphic_circle(board, 34.0, 9.5, 8.5, pcbnew.F_Fab, 0.12)
     add_graphic_rect(board, -39.36, 23.0, 39.36, 65.0, pcbnew.F_Fab, 0.12)
-    add_text(board, "CYBERDECK REV 1.0  •  BPi-CM5 Pro (RK3576)  •  JLC04101H-3313", 0.0, 44.0, pcbnew.F_Fab, 1.1)
+    add_text(board, "CYBERDECK REV 1.3  •  BPi-CM5 Pro (RK3576)  •  JLC04101H-3313", 0.0, 44.0, pcbnew.F_Fab, 1.1)
 
     # 2. Banana Pi BPi-CM5 Pro (55 x 40 mm) on B.Cu — Exact 34.000mm Spacing & 180° Orientation!
     CM_CX, CM_CY = 0.0, 41.5
@@ -831,26 +831,39 @@ def main() -> None:
     j_bat = add_fp(board, CUSTOM_FP, "Battery_Pads_1S_LiPo_NTC", "J_BAT", "LiPo_1S", -22.5, 17.0, 0.0, back=True)
     set_pad_net(board, j_bat, "1", "VBAT"); set_pad_net(board, j_bat, "2", "BQ_TS"); set_pad_net(board, j_bat, "3", "GND")
 
-    # 6. Physical Controls: PSP Solder Pads, Horizontal EC11/PEC12R (shaft faces +X), LMB/RMB, Close/Menu
-    j_psp = add_fp(board, CUSTOM_FP, "PSP2000_SolderPads_1x04", "J_PSP", "PSP2000_PADS", -25.2, 7.5, 0.0, back=False)
+    # 6. Physical Controls (Right-Handed Ergonomic Layout):
+    #    - Front-right: PSP 2000 analog stick hole at (+34.0, 9.5) + solder pads J_PSP at (+34.0, 1.5)
+    #    - Left edge: Horizontal EC11/PEC12R (shaft faces -X, center Y=7.5), Menu (Y=-17.0), Close (Y=-25.0)
+    #    - Rear-right (B.Cu): R1=LMB (+32.0, 50.0), R2=RMB (+32.0, 35.0)
+    #    - Rear-left  (B.Cu): L1=LSHIFT (-32.0, 50.0), L2=LCTRL (-32.0, 35.0)
+    j_psp = add_fp(board, CUSTOM_FP, "PSP2000_SolderPads_1x04", "J_PSP", "PSP2000_PADS", 34.0, 1.5, 90.0, back=False)
     set_pad_net(board, j_psp, "1", "+3V3"); set_pad_net(board, j_psp, "2", "PSP_X"); set_pad_net(board, j_psp, "3", "PSP_Y"); set_pad_net(board, j_psp, "4", "GND")
 
-    sw_enc = add_fp(board, "Rotary_Encoder.pretty", "RotaryEncoder_Bourns_Horizontal_PEC12R-2x17F-Sxxxx", "SW_ENC", "PEC12R_EC11_Horiz", 36.0, 7.5, 180.0, back=False)
+    sw_enc = add_fp(board, "Rotary_Encoder.pretty", "RotaryEncoder_Bourns_Horizontal_PEC12R-2x17F-Sxxxx", "SW_ENC", "PEC12R_EC11_Horiz", -36.0, 10.0, 0.0, back=False)
     set_pad_net(board, sw_enc, "A", "ENC_A"); set_pad_net(board, sw_enc, "C", "GND"); set_pad_net(board, sw_enc, "B", "ENC_B")
     set_pad_net(board, sw_enc, "S1", "ENC_MMB"); set_pad_net(board, sw_enc, "S2", "GND"); set_pad_net(board, sw_enc, "SH", "GND")
 
-    sw_lmb = add_fp(board, "Button_Switch_SMD.pretty", "SW_SPST_B3U-1000P", "SW_LMB", "LMB", -30.8, 43.0, 90.0, back=True)
+    sw_lmb = add_fp(board, "Button_Switch_SMD.pretty", "SW_SPST_B3U-1000P", "SW_LMB", "R1_LMB", 32.0, 50.0, 90.0, back=True)
     set_pad_net(board, sw_lmb, "1", "BTN_LMB"); set_pad_net(board, sw_lmb, "2", "GND")
-    sw_rmb = add_fp(board, "Button_Switch_SMD.pretty", "SW_SPST_B3U-1000P", "SW_RMB", "RMB", 30.8, 43.0, 90.0, back=True)
+    sw_rmb = add_fp(board, "Button_Switch_SMD.pretty", "SW_SPST_B3U-1000P", "SW_RMB", "R2_RMB", 32.0, 35.0, 90.0, back=True)
     set_pad_net(board, sw_rmb, "1", "BTN_RMB"); set_pad_net(board, sw_rmb, "2", "GND")
 
-    sw_close = add_fp(board, "Button_Switch_SMD.pretty", "SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010", "SW_CLOSE", "CLOSE_APP", -40.2, 28.0, 90.0, back=False, hide_ref=True)
-    set_pad_net(board, sw_close, "1", "BTN_CLOSE"); set_pad_net(board, sw_close, "2", "GND"); set_pad_net(board, sw_close, "MP", "GND")
-    sw_menu = add_fp(board, "Button_Switch_SMD.pretty", "SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010", "SW_MENU", "MENU_SPLIT", -40.2, 36.0, 90.0, back=False, hide_ref=True)
+    sw_l1 = add_fp(board, "Button_Switch_SMD.pretty", "SW_SPST_B3U-1000P", "SW_L1", "L1_LSHIFT", -32.0, 50.0, 90.0, back=True)
+    set_pad_net(board, sw_l1, "1", "BTN_L1"); set_pad_net(board, sw_l1, "2", "GND")
+    sw_l2 = add_fp(board, "Button_Switch_SMD.pretty", "SW_SPST_B3U-1000P", "SW_L2", "L2_LCTRL", -32.0, 35.0, 90.0, back=True)
+    set_pad_net(board, sw_l2, "1", "BTN_L2"); set_pad_net(board, sw_l2, "2", "GND")
+
+    sw_menu = add_fp(board, "Button_Switch_SMD.pretty", "SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010", "SW_MENU", "MENU_SPLIT", -40.2, -17.0, -90.0, back=True, hide_ref=True)
     set_pad_net(board, sw_menu, "1", "BTN_MENU"); set_pad_net(board, sw_menu, "2", "GND"); set_pad_net(board, sw_menu, "MP", "GND")
+    sw_close = add_fp(board, "Button_Switch_SMD.pretty", "SW_Push_1P1T-MP_NO_Horizontal_Alps_SKRTLAE010", "SW_CLOSE", "CLOSE_APP", -40.2, -25.0, -90.0, back=True, hide_ref=True)
+    set_pad_net(board, sw_close, "1", "BTN_CLOSE"); set_pad_net(board, sw_close, "2", "GND"); set_pad_net(board, sw_close, "MP", "GND")
 
     # 7. USB-C 24-Pin Horizontal (Molex 105450-0101) + 20V-Safe ESD/TVS & AC Coupling on B.Cu
     j_usbc = add_fp(board, "Connector_USB.pretty", "USB_C_Receptacle_Molex_105450-0101", "J_USBC", "Molex_105450_24P", 0.0, -33.0, 0.0, back=True)
+    # Remove restrictive keepout rule-area inside J_USBC before Specctra DSN export so Freerouting can fan out B2..B11 cleanly
+    for z in list(j_usbc.Zones()):
+        if z.GetIsRuleArea():
+            j_usbc.Remove(z)
     for gpad in ("A1", "A12", "B1", "B12", "SH"):
         set_pad_net(board, j_usbc, gpad, "GND")
     for vpad in ("A4", "A9", "B4", "B9"):
@@ -906,6 +919,7 @@ def main() -> None:
         set_pad_net(board, u1, str(pin), f"COL{idx}")
     set_pad_net(board, u1, "29", "ENC_A"); set_pad_net(board, u1, "30", "ENC_B"); set_pad_net(board, u1, "31", "ENC_MMB")
     set_pad_net(board, u1, "32", "BTN_LMB"); set_pad_net(board, u1, "34", "BTN_RMB"); set_pad_net(board, u1, "35", "BTN_CLOSE"); set_pad_net(board, u1, "36", "BTN_MENU")
+    set_pad_net(board, u1, "37", "BTN_L1"); set_pad_net(board, u1, "38", "BTN_L2")
     set_pad_net(board, u1, "39", "PSP_X"); set_pad_net(board, u1, "40", "PSP_Y")
     set_pad_net(board, u1, "20", "RP_XIN"); set_pad_net(board, u1, "21", "RP_XOUT_R")
     set_pad_net(board, u1, "24", "RP_SWCLK"); set_pad_net(board, u1, "25", "RP_SWDIO"); set_pad_net(board, u1, "26", "RP_RUN")
@@ -952,12 +966,12 @@ def main() -> None:
     for ref, lbl, yp, nname in [
         ("TP_BOOT", "BOOTSEL", 21.0, "RP_BOOT_PAD"),
         ("TP_BGND", "GND", 23.8, "GND"),
-        ("TP_SWCLK", "SWCLK", 27.0, "RP_SWCLK"),
-        ("TP_SWDIO", "SWDIO", 29.8, "RP_SWDIO"),
-        ("TP_SWGND", "SWGND", 32.6, "GND"),
-        ("TP_MASK", "MASKROM", 36.0, "RK_MASKROM"),
-        ("TP_PWR", "PWRON", 51.0, "RK_PWRON_N"),
-        ("TP_RKRST", "RESET", 54.0, "RK_RST_N"),
+        ("TP_SWCLK", "SWCLK", 26.6, "RP_SWCLK"),
+        ("TP_SWDIO", "SWDIO", 29.4, "RP_SWDIO"),
+        ("TP_SWGND", "SWGND", 56.0, "GND"),
+        ("TP_MASK", "MASKROM", 58.8, "RK_MASKROM"),
+        ("TP_PWR", "PWRON", 61.6, "RK_PWRON_N"),
+        ("TP_RKRST", "RESET", 64.4, "RK_RST_N"),
     ]:
         tp = add_fp(board, "TestPoint.pretty", "TestPoint_Pad_1.5x1.5mm", ref, lbl, -32.0, yp, 0.0, back=True)
         set_pad_net(board, tp, "1", nname)
@@ -1023,14 +1037,14 @@ def main() -> None:
     r_pmu_sda = add_fp(board, "Resistor_SMD.pretty", "R_0402_1005Metric", "R20", "4.7k", 15.6, 0.6, 0.0)
     set_pad_net(board, r_pmu_sda, "1", "PMU_I2C_SDA"); set_pad_net(board, r_pmu_sda, "2", "+3V3")
 
-    # U4: TPS61088RHLR + L_5V (TI VQFN-20 RHL exact datasheet pinout: 10=SS, 11/12=NC->GND, 13=MODE floating(PFM), 14/15/16=VOUT!)
+    # U4: TPS61088RHLR + L_5V (TI VQFN-20 RHL exact datasheet pinout: 10=SS, 11/12=NC->GND, 13=MODE->GND(PFM, Rev 1.2 fix), 14/15/16=VOUT!)
     u4 = add_fp(board, "Package_DFN_QFN.pretty", "Texas_VQFN-RHL-20", "U4", "TPS61088RHLR", 20.5, 9.5, 0.0)
     set_pad_net(board, u4, "21", "GND"); set_pad_net(board, u4, "", "GND")
     set_pad_net(board, u4, "1", "U4_VCC"); set_pad_net(board, u4, "2", "VSYS"); set_pad_net(board, u4, "3", "U4_FSW")
     for p in (4, 5, 6, 7):
         set_pad_net(board, u4, str(p), "U4_SW")
     set_pad_net(board, u4, "8", "U4_BOOT"); set_pad_net(board, u4, "9", "VSYS"); set_pad_net(board, u4, "10", "U4_SS")
-    set_pad_net(board, u4, "11", "GND"); set_pad_net(board, u4, "12", "GND")
+    set_pad_net(board, u4, "11", "GND"); set_pad_net(board, u4, "12", "GND"); set_pad_net(board, u4, "13", "GND")
     for p in (14, 15, 16):
         set_pad_net(board, u4, str(p), "+5V_SYS")
     set_pad_net(board, u4, "17", "U4_FB"); set_pad_net(board, u4, "18", "U4_COMP"); set_pad_net(board, u4, "19", "U4_ILIM"); set_pad_net(board, u4, "20", "GND")
@@ -1130,11 +1144,30 @@ def main() -> None:
     #   L2 (In1.Cu) = 100% Solid GND Reference Plane
     #   L3 (In2.Cu) = 100% Solid +3V3 Power Plane (serves 45+ pads across entire board with zero split-plane blocking!)
     #   F.Cu & B.Cu = GND Copper Pours + routed +5V_SYS & VSYS buses
-    full_board_poly = [(-42.1, -37.1), (42.1, -37.1), (42.1, 1.1), (38.1, 1.1), (38.1, 18.9), (42.1, 18.9), (42.1, 67.1), (-42.1, 67.1)]
+    full_board_poly = [(-42.1, -37.1), (42.1, -37.1), (42.1, 67.1), (-42.1, 67.1), (-42.1, 16.4), (-38.1, 16.4), (-38.1, -1.4), (-42.1, -1.4)]
     add_zone(board, pcbnew.In1_Cu, "GND", full_board_poly, priority=0, clearance_mm=0.15)
     add_zone(board, pcbnew.In2_Cu, "+3V3", full_board_poly, priority=0, clearance_mm=0.16)
     PLACE_ONLY = "--place-only" in sys.argv
     if PLACE_ONLY:
+        # Pre-place clean GND fanout vias for J2 DF40C GND pads (F.Cu behind J2 is empty!) and tight power passives
+        # BEFORE Freerouting so the autorouter routes around them instead of trapping them!
+        fp_j2 = board.FindFootprintByReference("J2")
+        j2_mid_y = OY - (CM_CY + 17.0)
+        for pad in fp_j2.Pads():
+            if pad.GetNetname() == "GND" and pad.GetNumber() not in ("", "MP"):
+                p = pad.GetPosition()
+                px, py = pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)
+                dy_out = 0.85 if py > j2_mid_y else -0.85
+                vp = pcbnew.VECTOR2I(pcbnew.FromMM(round(px, 4)), pcbnew.FromMM(round(py + dy_out, 4)))
+                add_track(board, p, vp, pcbnew.B_Cu, 0.12, "GND")
+                add_via(board, vp, "GND", drill_mm=0.20, size_mm=0.40)
+        for ref in ("C23", "R13", "C39", "C41"):
+            fp_p = board.FindFootprintByReference(ref)
+            if fp_p:
+                for pad in fp_p.Pads():
+                    if pad.GetNetname() == "GND":
+                        add_via(board, pad.GetPosition(), "GND", drill_mm=0.20, size_mm=0.40)
+
         # Save placement + filled inner planes + sync .kicad_pro netclasses for Specctra DSN / Freerouting!
         import shutil
         placed = BOARD_DIR / "Cyberdeck-Board_placed.kicad_pcb"

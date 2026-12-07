@@ -7,6 +7,7 @@ __pycache__/
 Cyberdeck-OS/build/
 Cyberdeck-OS/output/
 Cyberdeck-OS/shell/target/
+**/__pycache__/
 
 # Keep GitHub repo root clean (local reference & archive folders stay on disk only)
 Files/

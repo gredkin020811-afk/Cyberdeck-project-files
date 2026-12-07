@@ -8,9 +8,9 @@
 | :--- | :--- | :--- |
 | **`PCB/`** | 4-слойная печатная плата (`85 × 105 мм`, `JLC04101H-3313`), KiCad 10, Gerber-архив для JLCPCB, Pick & Place (`0` ошибок DRC, `0` неподключённых) | [PCB/README.md](PCB/README.md) |
 | **`Cyberdeck-OS/`** | Образ Armbian (Debian 12 Bookworm ARM64, RK3576), Device Tree Overlay `ST7703` + `CST18858` + `BQ25895` + `FUSB302`, Wayland Sway + GTK4 Shell, Box64 / Wine / Waydroid | [Cyberdeck-OS/README.md](Cyberdeck-OS/README.md) |
-| **`Cyberdeck-Firmware/`** | Прошивка микроконтроллера ввода `RP2040` (CircuitPython USB HID: 55 клавиш + `Fn` + `Lang`, стик PSP 2000, энкодер `EC11`, кнопки `LMB/RMB/Close/Menu`) | [Cyberdeck-Firmware/README.md](Cyberdeck-Firmware/README.md) |
+| **`Cyberdeck-Firmware/`** | Прошивка микроконтроллера ввода `RP2040` (CircuitPython USB HID: 55 клавиш + `Fn` + `Lang`, стик PSP 2000 справа, энкодер `EC11` слева, `R1/R2 = LMB/RMB`, `L1/L2 = Shift/Ctrl`, `Close/Menu`) | [Cyberdeck-Firmware/README.md](Cyberdeck-Firmware/README.md) |
 | **`BOM/`** | Полный список компонентов для закупки (микросхемы, пассивная обвязка, разъёмы, параметры заказа JLCPCB) | [BOM/README.md](BOM/README.md) |
-| **`3D-Model/`** | 3D-модель корпуса и элементов управления (актуальная `v4/` со `step/` и `stl/` + сборка) | [3D-Model/README.md](3D-Model/README.md) |
+| **`3D-Model/`** | 3D-модель корпуса и элементов управления (актуальная `v5/` со `step/` и `stl/` + сборка, также архивная `v4/`) | [3D-Model/README.md](3D-Model/README.md) |
 
 ## Быстрый старт
 

@@ -1,11 +1,12 @@
 """
 Cyberdeck RP2040 USB HID Firmware (CircuitPython)
-Matches Cyberdeck-Board Rev 1.2 exact RP2040 QFN-56 pinout:
+Matches Cyberdeck-Board Rev 1.3 (Right-Handed Ergonomic Layout) RP2040 QFN-56 pinout:
   - 5x13 55-key matrix (COL -> switch -> diode -> ROW, diode cathode on ROW)
-  - PSP 2000 analog stick (ADC1=GPIO27 X, ADC2=GPIO28 Y) -> USB Mouse pointer
-  - Side EC11/PEC12R rotary encoder (GPIO18/19) + MMB (GPIO20) -> Scroll wheel + Middle click
-  - Rear mouse triggers: LMB (GPIO21), RMB (GPIO22)
-  - Left-edge system buttons: Close (GPIO23 -> F14 / XF86Launch5 / Sway close), Menu (GPIO24 -> Application/Menu / F13)
+  - Front-right PSP 2000 analog stick (ADC1=GPIO27 X, ADC2=GPIO28 Y) -> USB Mouse pointer
+  - Left-edge EC11/PEC12R rotary encoder (GPIO18/19) + MMB (GPIO20) -> Scroll wheel + Middle click
+  - Left-edge system buttons below scroll wheel: Menu (GPIO24 -> Application/Menu), Close (GPIO23 -> F14 / Sway close)
+  - Rear-right stacked mouse triggers: R1=LMB (GPIO21, upper), R2=RMB (GPIO22, lower)
+  - Rear-left stacked modifier triggers: L1=Left Shift (GPIO25, upper), L2=Left Ctrl (GPIO26, lower)
 """
 
 import time
@@ -29,17 +30,27 @@ COL_PINS = (
     board.GP11, board.GP12, board.GP13, board.GP14, board.GP15, board.GP16, board.GP17,
 )
 
-ENC_A_PIN = board.GP18
-ENC_B_PIN = board.GP19
-ENC_MMB_PIN = board.GP20
+ENC_A_PIN = board.GP18      # RP2040 Pin 29 (Left-edge EC11/PEC12R, rot=0°, shaft faces -X)
+ENC_B_PIN = board.GP19      # RP2040 Pin 30
+ENC_MMB_PIN = board.GP20    # RP2040 Pin 31 (Encoder push -> Middle Mouse Button)
 
-BTN_LMB_PIN = board.GP21
-BTN_RMB_PIN = board.GP22
-BTN_CLOSE_PIN = board.GP23
-BTN_MENU_PIN = board.GP24
+BTN_LMB_PIN = board.GP21    # RP2040 Pin 32 (R1: upper rear-right trigger -> LMB)
+BTN_RMB_PIN = board.GP22    # RP2040 Pin 34 (R2: lower rear-right trigger -> RMB)
+BTN_CLOSE_PIN = board.GP23  # RP2040 Pin 35 (Left-edge lower button -> Close / F14)
+BTN_MENU_PIN = board.GP24   # RP2040 Pin 36 (Left-edge upper button -> Menu / Application)
+BTN_L1_PIN = board.GP25     # RP2040 Pin 37 (L1: upper rear-left trigger -> Left Shift)
+BTN_L2_PIN = board.GP26     # RP2040 Pin 38 (L2: lower rear-left trigger -> Left Ctrl)
 
-PSP_X_PIN = board.GP27  # RP2040 Pin 39 (ADC1)
-PSP_Y_PIN = board.GP28  # RP2040 Pin 40 (ADC2)
+PSP_X_PIN = board.GP27      # RP2040 Pin 39 (ADC1, front-right PSP 2000 stick)
+PSP_Y_PIN = board.GP28      # RP2040 Pin 40 (ADC2, front-right PSP 2000 stick)
+
+# Orientation calibration for Rev 1.3 layout:
+# - SW_ENC is rotated 180° relative to Rev 1.2 (moved from right edge +X to left edge -X),
+#   so invert delta (-1) so rolling the wheel downward scrolls down in menus/pages.
+# - PSP 2000 stick is translated from front-left to front-right without flipping (same F.Cu side).
+ENC_SCROLL_SIGN = -1
+PSP_INVERT_X = False
+PSP_INVERT_Y = False
 
 # ---------------------------------------------------------------------------
 # 2. Keymap (5 rows x 13 columns, 55 physical keys)
@@ -126,7 +137,15 @@ encoder = rotaryio.IncrementalEncoder(ENC_A_PIN, ENC_B_PIN)
 last_enc_pos = encoder.position
 
 direct_btns = keypad.Keys(
-    (BTN_LMB_PIN, BTN_RMB_PIN, ENC_MMB_PIN, BTN_CLOSE_PIN, BTN_MENU_PIN),
+    (
+        BTN_LMB_PIN,    # 0: R1 (LMB)
+        BTN_RMB_PIN,    # 1: R2 (RMB)
+        ENC_MMB_PIN,    # 2: Encoder push (MMB)
+        BTN_CLOSE_PIN,  # 3: Left-edge Close (F14)
+        BTN_MENU_PIN,   # 4: Left-edge Menu (Application)
+        BTN_L1_PIN,     # 5: L1 (Left Shift)
+        BTN_L2_PIN,     # 6: L2 (Left Ctrl)
+    ),
     value_when_pressed=False,
     pull=True,
     interval=0.005,
@@ -143,7 +162,25 @@ DEADZONE = 2800
 MAX_SPEED = 14
 fn_held = False
 pressed_codes = {}
+key_refcount = {}
 last_mouse_ts = time.monotonic()
+
+
+def press_hid_key(code):
+    cnt = key_refcount.get(code, 0)
+    if cnt == 0:
+        kbd.press(code)
+    key_refcount[code] = cnt + 1
+
+
+def release_hid_key(code):
+    cnt = key_refcount.get(code, 0)
+    if cnt <= 1:
+        key_refcount.pop(code, None)
+        kbd.release(code)
+    else:
+        key_refcount[code] = cnt - 1
+
 
 while True:
     # --- A. 55-Key Matrix ---
@@ -160,42 +197,50 @@ while True:
             if isinstance(code, tuple) and code[0] == "cc":
                 cc.send(code[1])
             elif code is not None and code != FN_KEY:
-                kbd.press(code)
+                press_hid_key(code)
                 pressed_codes[event.key_number] = code
         else:
             code = pressed_codes.pop(event.key_number, None)
             if code is not None:
-                kbd.release(code)
+                release_hid_key(code)
         event = matrix.events.get()
 
-    # --- B. Direct Buttons (LMB, RMB, MMB, Close, Menu) ---
+    # --- B. Direct Buttons (R1=LMB, R2=RMB, MMB, Close, Menu, L1=LShift, L2=LCtrl) ---
     bevt = direct_btns.events.get()
     while bevt is not None:
         idx = bevt.key_number
-        if idx == 0:  # LMB
+        if idx == 0:  # R1 -> LMB
             mouse.press(Mouse.LEFT_BUTTON) if bevt.pressed else mouse.release(Mouse.LEFT_BUTTON)
-        elif idx == 1:  # RMB
+        elif idx == 1:  # R2 -> RMB
             mouse.press(Mouse.RIGHT_BUTTON) if bevt.pressed else mouse.release(Mouse.RIGHT_BUTTON)
         elif idx == 2:  # MMB (Encoder click)
             mouse.press(Mouse.MIDDLE_BUTTON) if bevt.pressed else mouse.release(Mouse.MIDDLE_BUTTON)
         elif idx == 3:  # Close button -> F14 (Linux evdev maps F14 to XF86Launch5 -> cyberdeck-wm close)
-            kbd.press(Keycode.F14) if bevt.pressed else kbd.release(Keycode.F14)
+            press_hid_key(Keycode.F14) if bevt.pressed else release_hid_key(Keycode.F14)
         elif idx == 4:  # Menu button -> Application/Menu (bound in sway-config to toggle-menu)
-            kbd.press(Keycode.APPLICATION) if bevt.pressed else kbd.release(Keycode.APPLICATION)
+            press_hid_key(Keycode.APPLICATION) if bevt.pressed else release_hid_key(Keycode.APPLICATION)
+        elif idx == 5:  # L1 -> Left Shift (hold/release modifier)
+            press_hid_key(Keycode.LEFT_SHIFT) if bevt.pressed else release_hid_key(Keycode.LEFT_SHIFT)
+        elif idx == 6:  # L2 -> Left Ctrl (hold/release modifier)
+            press_hid_key(Keycode.LEFT_CONTROL) if bevt.pressed else release_hid_key(Keycode.LEFT_CONTROL)
         bevt = direct_btns.events.get()
 
-    # --- C. Side Scroll Wheel (EC11 / PEC12R) ---
+    # --- C. Left-Edge Scroll Wheel (EC11 / PEC12R) ---
     enc_pos = encoder.position
     if enc_pos != last_enc_pos:
-        mouse.move(wheel=enc_pos - last_enc_pos)
+        mouse.move(wheel=ENC_SCROLL_SIGN * (enc_pos - last_enc_pos))
         last_enc_pos = enc_pos
 
-    # --- D. PSP 2000 Analog Stick -> Smooth Mouse Pointer (100 Hz) ---
+    # --- D. Front-Right PSP 2000 Analog Stick -> Smooth Mouse Pointer (100 Hz) ---
     now = time.monotonic()
     if now - last_mouse_ts >= 0.01:
         last_mouse_ts = now
         dx_raw = adc_x.value - center_x
         dy_raw = adc_y.value - center_y
+        if PSP_INVERT_X:
+            dx_raw = -dx_raw
+        if PSP_INVERT_Y:
+            dy_raw = -dy_raw
         mx = 0
         my = 0
         if abs(dx_raw) > DEADZONE:
